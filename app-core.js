@@ -8,7 +8,7 @@
   const PIN_LENGTH=6;
   const PIN_MAX_FAILURES=5;
   const PIN_LOCK_MS=30*1000;
-  const APP_VERSION='181';
+  const APP_VERSION='183';
   const APP_UPDATED_AT='2026-10-05';
   const PIN_ATTEMPT_KEY='classSupportPinAttemptsV1';
   const CLEANING_DRAFT_KEY_PREFIX='classSupportCleaningDraftV1:';
@@ -246,7 +246,7 @@
   }
   dialog.addEventListener('cancel',event=>{event.preventDefault();requestDialogClose();});
   dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.dispatchEvent(new Event('cancel',{cancelable:true}));});
-  function openDialog(html,variant=''){dialog.className=`app-dialog ${variant}`.trim();dialog.innerHTML=`<div class="dialog-body">${friendlyTerms(html)}</div>`;dialog.showModal();}
+  function openDialog(html,variant=''){dialog.className=`app-dialog ${variant}`.trim();dialog.innerHTML=`<div class="dialog-body">${friendlyTerms(html)}</div>`;const heading=dialog.querySelector('h1,h2,h3');if(heading){heading.id=heading.id||'app-dialog-title';dialog.setAttribute('aria-labelledby',heading.id);}else dialog.removeAttribute('aria-labelledby');dialog.showModal();}
   function bytesToBase64(bytes){let binary='';bytes.forEach(byte=>binary+=String.fromCharCode(byte));return btoa(binary);}
   function base64ToBytes(value){return Uint8Array.from(atob(value),char=>char.charCodeAt(0));}
   async function hashSecret(secret,saltBase64,iterations=AUTH_ITERATIONS){
@@ -475,7 +475,8 @@
 
   function openPinAuthentication(onSuccess){
     const waitSeconds=Math.max(0,Math.ceil((state.pinLockedUntil-Date.now())/1000));
-    openDialog(`<h2>教師用画面を開く</h2><p class="muted">6桁の教師用PINを入力してください。</p><form id="pin-auth-form"><div class="field"><label for="auth-pin">教師用PIN</label><input class="input pin-input" id="auth-pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" autofocus required></div><p class="error" id="auth-error" role="alert">${waitSeconds?`入力を${waitSeconds}秒待ってください。`:''}</p><div class="button-row"><button type="button" class="button ghost" id="auth-annual">PINを忘れた場合</button></div><div class="dialog-actions"><button type="button" class="button" id="auth-cancel">キャンセル</button><button type="submit" class="button primary" id="pin-auth-submit" ${waitSeconds?'disabled':''}>認証</button></div></form>`);
+    openDialog(`<h2>教師用画面を開く</h2><p class="muted">6桁の教師用PINを入力してください。</p><form id="pin-auth-form"><div class="field"><label for="auth-pin">教師用PIN</label><input class="input pin-input" id="auth-pin" aria-describedby="auth-error" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" autofocus required></div><p class="error" id="auth-error">${waitSeconds?`入力を${waitSeconds}秒待ってください。`:''}</p><div class="button-row"><button type="button" class="button ghost" id="auth-annual">PINを忘れた場合</button></div><div class="dialog-actions"><button type="button" class="button" id="auth-cancel">キャンセル</button><button type="submit" class="button primary" id="pin-auth-submit" ${waitSeconds?'disabled':''}>認証</button></div></form>`);
+    document.getElementById('auth-pin').addEventListener('input',event=>{if(event.target.hasAttribute('aria-invalid')){event.target.removeAttribute('aria-invalid');document.getElementById('auth-error').textContent='';}});
     document.getElementById('auth-cancel').addEventListener('click',requestDialogClose);
     document.getElementById('auth-annual').addEventListener('click',()=>openAnnualTeacherAuth(onSuccess));
     if(waitSeconds)setTimeout(()=>{if(document.getElementById('pin-auth-form')){closeDialog();openPinAuthentication(onSuccess);}},waitSeconds*1000);
@@ -490,19 +491,20 @@
         if(state.pinFailures>=PIN_MAX_FAILURES){state.pinFailures=0;state.pinLockedUntil=Date.now()+PIN_LOCK_MS;savePinAttempts();closeDialog();openPinAuthentication(onSuccess);return;}
         savePinAttempts();
         error.textContent=`PINが違います。あと${PIN_MAX_FAILURES-state.pinFailures}回で30秒間ロックします。`;
-        document.getElementById('auth-pin').select();return;
+        document.getElementById('auth-pin').setAttribute('aria-invalid','true');document.getElementById('auth-pin').focus();document.getElementById('auth-pin').select();return;
       }
       state.pinFailures=0;state.pinLockedUntil=0;savePinAttempts();closeDialog();unlockTeacher();onSuccess();
     });
   }
 
   function openAnnualTeacherAuth(onSuccess){
-    openDialog(`<h2>データ保護パスワードで認証</h2><p class="muted">教師画面PINを忘れた場合の認証です。認証後は教師画面PINを変更できます。</p>${state.year?.passwordHint?`<p class="panel small">ヒント：${esc(state.year.passwordHint)}</p>`:''}<form id="annual-auth-form"><div class="field"><label for="auth-password">データ保護パスワード</label><input class="input" id="auth-password" type="password" autocomplete="current-password" autofocus required></div><p class="error" id="auth-error" role="alert"></p><div class="button-row"><button type="button" class="button ghost" id="auth-recovery">パスワードも忘れた場合</button></div><div class="dialog-actions"><button type="button" class="button" id="auth-cancel">キャンセル</button><button type="submit" class="button primary">認証</button></div></form>`);
+    openDialog(`<h2>データ保護パスワードで認証</h2><p class="muted">教師画面PINを忘れた場合の認証です。認証後は教師画面PINを変更できます。</p>${state.year?.passwordHint?`<p class="panel small">ヒント：${esc(state.year.passwordHint)}</p>`:''}<form id="annual-auth-form"><div class="field"><label for="auth-password">データ保護パスワード</label><input class="input" id="auth-password" aria-describedby="auth-error" type="password" autocomplete="current-password" autofocus required></div><p class="error" id="auth-error"></p><div class="button-row"><button type="button" class="button ghost" id="auth-recovery">パスワードも忘れた場合</button></div><div class="dialog-actions"><button type="button" class="button" id="auth-cancel">キャンセル</button><button type="submit" class="button primary">認証</button></div></form>`);
+    document.getElementById('auth-password').addEventListener('input',event=>{if(event.target.hasAttribute('aria-invalid')){event.target.removeAttribute('aria-invalid');document.getElementById('auth-error').textContent='';}});
     document.getElementById('auth-cancel').addEventListener('click',requestDialogClose);
     document.getElementById('auth-recovery').addEventListener('click',openPasswordRecovery);
     document.getElementById('annual-auth-form').addEventListener('submit',async event=>{
       event.preventDefault();const password=document.getElementById('auth-password').value;
-      if(!await verifySecret(password,state.year.auth)){document.getElementById('auth-error').textContent='データ保護パスワードが違います。';return;}
+      if(!await verifySecret(password,state.year.auth)){document.getElementById('auth-password').setAttribute('aria-invalid','true');document.getElementById('auth-password').focus();document.getElementById('auth-error').textContent='データ保護パスワードを確認して、もう一度入力してください。';return;}
       state.pinFailures=0;state.pinLockedUntil=0;savePinAttempts();closeDialog();unlockTeacher(password);onSuccess();
     });
   }

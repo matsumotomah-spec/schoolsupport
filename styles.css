@@ -863,3 +863,25 @@ button[data-card-role]::before{grid-column:1/-1;justify-self:start}
 .text-transfer-part-grid .button{min-height:44px;padding:.45rem}.text-transfer-output,.text-transfer-input{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.78rem;line-height:1.35;overflow-wrap:anywhere}
 .text-transfer-output{min-height:13rem}.text-transfer-input{min-height:11rem}.text-transfer-page .button-row{margin-left:auto}
 @media(max-width:700px){.text-transfer-page{align-items:stretch}.text-transfer-page .button-row{margin-left:0}.text-transfer-part-grid{grid-template-columns:repeat(4,minmax(0,1fr));max-height:210px}.text-transfer-output,.text-transfer-input{font-size:.72rem}}
+/* Screen only: leave seat chart print dimensions unchanged. */
+@media screen {
+  :root {--touch-min:44px;--task-height:48px;--body-size:1rem;--note-size:.875rem}
+  .pupil-header-title {margin:0}
+  .app-shell p,.app-dialog p {line-height:1.55}
+  .app-shell p.small,.app-dialog p.small {font-size:var(--note-size)}
+  .student-grid .student-card strong,.student-grid.compact-roster .student-card strong,
+  .student-grid .student-card .state,.student-grid.compact-roster .student-card .state {font-size:1.0625rem;line-height:1.4;overflow-wrap:anywhere}
+  .student-grid.compact-roster .student-card {min-height:68px}
+  .daily-choice,.pupil-nav {gap:8px}
+  .daily-choice button,.pupil-nav button,.input,.select {min-height:var(--task-height);font-size:var(--body-size)}
+  .toast button,.settings-back,.help-shortcuts button,.record-mode-tabs button,.breadcrumb button {min-height:var(--touch-min);min-width:var(--touch-min);font-size:var(--body-size)}
+  .daily-choice button[aria-pressed="true"] {outline:2px solid currentColor;outline-offset:-4px;font-weight:700}
+  .app-dialog [aria-invalid="true"] {border:2px solid var(--danger)}
+  .app-shell :focus-visible,.app-dialog :focus-visible {outline:3px solid CanvasText;outline-offset:2px;box-shadow:0 0 0 2px Canvas}
+}
+@media (prefers-reduced-motion:reduce) {
+  .just-updated,.student-card,.app-header,.home-menu-drawer,.help-drawer {animation:none;transition:none}
+}
+@media (forced-colors:active) {
+  button[aria-pressed="true"],button[aria-selected="true"] {outline:2px solid Highlight;outline-offset:-4px}
+}

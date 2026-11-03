@@ -54,7 +54,7 @@
     const classId=document.getElementById('csv-class').value,start=document.getElementById('csv-start').value,end=document.getElementById('csv-end').value,error=document.getElementById('csv-error');
     error.textContent='';if(!start||!end||start>end){error.textContent='出力期間を確認してください。';return;}
     const classItem=state.classes.find(item=>item.id===classId);if(!classItem){error.textContent='クラスを選択してください。';return;}
-    const roster=await rosterForRange(classId,start,end),records=await ClassDB.getAllByIndex('records','classId',classId),args={classItem,roster,records,start,end};
+    const roster=await rosterForRange(classId,start,end),records=await ClassDB.getAllByIndex('records','classId',classId),args={classItem,roster,records,start,end,excluded:kind==='submission'?dailyExclusionReasons(records,roster.flatMap(row=>row.enrollments||[row.enrollment]),today()):new Map()};
     const rows=kind==='submission'?ClassCsvExport.submissionRows(args):ClassCsvExport.assessmentRows(args),label=kind==='submission'?'提出状況':'評価一覧';
     downloadCsv(`${label}_${safeFilePart(classItem.name)}_${start.replaceAll('-','')}-${end.replaceAll('-','')}.csv`,ClassCsvExport.csv(rows));showToast(`${label}CSVを保存しました（${Math.max(0,rows.length-1)}件）`);
   }

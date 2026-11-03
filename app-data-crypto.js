@@ -26,7 +26,7 @@
   function isYearSyncMeta(key){return YEAR_SYNC_META_KEYS.has(key)||/^seatingSettings_/.test(String(key||''));}
 
   function trashBelongsToYear(item,classIds,yearId){return classIds.has(item?.record?.classId)||(item?.kind==='classBundle'&&item.classBundle?.class?.yearId===yearId);}
-  const DAILY_SYNC_RECORD_GROUPS={homework:['dailyHomework','attendanceDaily'],weekly:['weeklyOccurrence','weeklySubmission'],occasional:['occasionalItem','occasionalSubmission'],notebook:['notebookAssessment'],quiz:['testScore'],behavior:['memo','supportRecord','behaviorMark','certificate']};
+  const DAILY_SYNC_RECORD_GROUPS={homework:['dailyHomework','attendanceDaily','dailyHomeworkDay'],weekly:['weeklyOccurrence','weeklySubmission'],occasional:['occasionalItem','occasionalSubmission'],notebook:['notebookAssessment'],quiz:['testScore'],behavior:['memo','supportRecord','behaviorMark','certificate']};
   const DAILY_SYNC_DEFAULT_TYPES=new Set(Object.values(DAILY_SYNC_RECORD_GROUPS).flat());
   function normalizeDailySyncRecordTypes(value){const allowed=new Set(DAILY_SYNC_DEFAULT_TYPES),types=Array.isArray(value)?value:value instanceof Set?[...value]:[...DAILY_SYNC_DEFAULT_TYPES];return new Set(types.filter(type=>allowed.has(type)));}
   function dailySyncRecord(item,recordTypes=null){const types=recordTypes||DAILY_SYNC_DEFAULT_TYPES;return types.has(item?.type)&&!(item?.type==='testScore'&&item.sourceKind==='paper');}
