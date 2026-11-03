@@ -52,7 +52,7 @@
     return{type,label:labels[type],reason:reasons[type],confident};
   }
 
-function importedStatus(value,type){const text=String(value||'').trim().toLowerCase(),status=!text?(type==='daily'?'unconfirmed':'unsubmitted'):['提出','提出済み','済','submitted','提出済'].includes(text)?'submitted':['一部忘れた','一部忘れ','partial','partialforgotten'].includes(text)?'partialForgotten':['忘れた','忘れ','forgotten','未提出（忘れ）'].includes(text)?'forgotten':['欠席','absent'].includes(text)?'absent':null;if(status&&submissionStatusAllowed(status,type))return status;throw new Error('この取込先では状態を判別できません: '+String(value));}
+function importedStatus(value,type){const text=String(value||'').trim().toLowerCase(),status=!text?(type==='daily'?'unconfirmed':'unsubmitted'):['提出','提出済み','済','submitted','提出済'].includes(text)?'submitted':['一部忘れた','一部忘れ','partial','partialforgotten'].includes(text)?'partialForgotten':['忘れた','忘れ','forgotten','未提出（忘れ）'].includes(text)?'forgotten':['未提出','unsubmitted'].includes(text)?'unsubmitted':['欠席','absent'].includes(text)?'absent':null;if(status&&submissionStatusAllowed(status,type))return status;throw new Error('この取込先では状態を判別できません: '+String(value));}
 function externalImportStatusIssues(rows,type){const issues=[];rows.forEach((row,index)=>{try{importedStatus(row.status,type);}catch(problem){issues.push({row:index+2,value:String(row.status||'空欄'),reason:problem.message});}});return issues;}
 
   function mergedDailyHomeworkRecord(canonical,legacy,base){

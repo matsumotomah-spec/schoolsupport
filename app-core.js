@@ -8,7 +8,7 @@
   const PIN_LENGTH=6;
   const PIN_MAX_FAILURES=5;
   const PIN_LOCK_MS=30*1000;
-  const APP_VERSION='177';
+  const APP_VERSION='181';
   const APP_UPDATED_AT='2026-10-05';
   const PIN_ATTEMPT_KEY='classSupportPinAttemptsV1';
   const CLEANING_DRAFT_KEY_PREFIX='classSupportCleaningDraftV1:';
@@ -38,7 +38,7 @@
   async function certificateTagsForInput(){return(await certificateTagDefinitionsForInput()).map(item=>item.label);}
   const STANDARD_ICONS={daily:'✏️',weekly:'📅',certificate:'🏅',records:'📝',memo:'💡',behavior:'🌱',assessment:'📊',tests:'🔢',grades:'📈',occasional:'📨',cleaning:'🧹',seating:'🪑',reports:'💬',support:'🧭',settings:'⚙️'};
   const DEFAULT_EMOJI_ICONS={...STANDARD_ICONS};
-  const FOOTER_ITEMS=[['daily','毎日の宿題'],['weekly','週宿題'],['assessment','ノート評価'],['records','児童の記録'],['tests','小テスト'],['occasional','提出物'],['cleaning','掃除の記録'],['certificate','ミニ賞状'],['grades','成績管理'],['settings','設定']];
+  const FOOTER_ITEMS=[['daily','毎日の宿題'],['weekly','週宿題'],['assessment','ノート評価'],['records','児童の記録'],['tests','小テスト'],['occasional','提出物'],['certificate','ミニ賞状'],['grades','成績管理'],['settings','設定']];
   const DEFAULT_FOOTER_LAYOUT=FOOTER_ITEMS.filter(([id])=>id!=='settings').map(([id])=>id);
   function normalizeFooterLayout(value){const valid=[...new Set((Array.isArray(value)?value:[]).filter(id=>FOOTER_ITEMS.some(([known])=>known===id)))];return valid.length>=3?valid:DEFAULT_FOOTER_LAYOUT;}
   function footerLabel(id){return FOOTER_ITEMS.find(([known])=>known===id)?.[1]||id;}
@@ -83,6 +83,7 @@
     rewardIcon:'🏅',
     testGradeThresholds:null,
     showMonthlyForgotten:true,
+    pupilMonthlyCountMode:'forgotten',
     pupilOverviewVisibility:{daily:true,weekly:true,occasional:true,monthly:true,reward:true},
     pupilKanaMode:false,
     showExplanations:true,
@@ -164,15 +165,14 @@
     partialForgotten:new Set(['daily']),
     absent:new Set(['daily','weekly','occasional']),
     unconfirmed:new Set(['daily']),
-    unsubmitted:new Set(['weekly','occasional'])
+    unsubmitted:new Set(['daily','weekly','occasional'])
   };
   function submissionStatusAllowed(status,type){return Boolean(SUBMISSION_STATUS_SCOPES[status]?.has(type));}
   async function navigateSafely(action){if(rosterDraftIsDirty()&&state.route==='teacher-settings'&&state.settingsTab==='classes'&&state.classSettingsView==='roster'){const saved=await saveRoster({silent:true,rerender:false});if(!saved)return;action();return;}if(hasUnsavedDraft()&&!window.confirm('入力中の変更が保存されていません。移動しますか？'))return;if(hasUnsavedDraft()){discardRecoverableCleaningDraft();discardRecoverableManualQuizDraft();discardRecoverableWeeklyCreatorDraft();}clearUnsavedDrafts();action();}
 
   const HELP_TOPICS={
     home:['教師用ホーム','操作するクラスを選び、今日使う機能を開きます。「要対応○人」は確認が必要な児童数です。','児童に渡すときは、画面下の「児童用の提出画面」を押してください。',['最初に上部の「操作中」で現在のクラスを確認します。','大きい機能ボタン、または画面下部の機能名を押します。','週の初めに案内が出たら、今週分の週宿題を作るか選びます。']],
-    daily:['毎日の宿題','その日の提出状況と、今週の未解決の忘れ物を確認します。','教師用では、児童名を押すたびに提出→忘れた→未確認の順で切り替わります。欠席は出欠タブまたは欠席の一括設定で記録します。',['児童用では、提出→忘れた→一部忘れた→未確認の順です。','一部忘れたは月間0.5回として集計し、達成アイコンの対象外になります。','児童詳細の「宿題・提出物」から、児童用画面で個別に状態を隠せます。']],
-    cleaning:['掃除の記録','班ごとの入力を確認し、先生が得点を確定してから児童用の発表画面を開きます。','班を設定済みなら「今日の入力を開始」を押し、児童用の掃除入力を開きます。',['班の代表が各班の入力を確定したら、先生画面へ戻ります。','すべての班が確認済みになったら「結果を確定する」を押します。','必要なら先生が修正してから、日直にiPadを渡して発表します。']],
+    daily:['毎日の宿題','その日の提出状況と、今週の未解決の忘れ物を確認します。当日は欠席者を除き「提出忘れ」から始まります。','初期状態の児童名を押し、先生用では提出・忘れた・一部忘れた・未提出から選びます。欠席は出欠タブまたは欠席の一括設定で記録します。',['児童用の初期選択は、提出・忘れた・一部忘れたの3つです。「未提出」は先生だけが設定できます。','「提出忘れ」は内部では忘れとして集計し、状態を選ぶと通常の表示に変わります。','欠席の日は宿題忘れ・月間回数・勲章の判定に含めません。','児童詳細の「宿題・提出物」から、児童用画面で個別に状態を隠せます。']],
     weekly:['週宿題','毎週または今週限りの宿題を作り、提出状況を記録します。','児童名を押すたびに、提出→忘れた→未提出の順で切り替わります。',['「毎週」にしても年度末まで一括作成しません。','次の月曜日以降に案内が出たら「今週分を作る」を押します。','土曜日の自動忘れを設定すると、金曜日までに未提出の児童を自動で「忘れた」にします。設定した日数以上の欠席児童は免除されます。']],
     records:['児童の記録','児童メモと行動の○を、同じ入口から記録・集計します。','一般級はカテゴリーを選んでから児童を押します。個別支援級は児童を選び、メモと行動の○をまとめて記録します。',['行動の○は、見つけたよい姿の記録です。○がない日は、できなかったという意味ではありません。','期間集計では、記録した○の件数を通知表作成時の材料として確認できます。']],
     memo:['児童メモ','児童を選び、教科とプラス評価タグを選ぶだけで保存できます。','個別支援級では、今期にメモがない教科を上部に表示します。'],
@@ -276,6 +276,7 @@
     const legacyMonthly=await ClassDB.getMeta('showMonthlyForgotten',true),savedPupilOverview=await ClassDB.getMeta('pupilOverviewVisibility',{});
     state.pupilOverviewVisibility={daily:true,weekly:true,occasional:true,monthly:legacyMonthly,reward:true,...savedPupilOverview};
     state.showMonthlyForgotten=state.pupilOverviewVisibility.monthly;
+    state.pupilMonthlyCountMode=await ClassDB.getMeta('pupilMonthlyCountMode','forgotten')==='submitted'?'submitted':'forgotten';
     state.pupilKanaMode=Boolean(await ClassDB.getMeta('pupilKanaMode',false));
     state.footerLayout=normalizeFooterLayout(await ClassDB.getMeta('footerLayout',DEFAULT_FOOTER_LAYOUT));
     state.pcPinlessMode=Boolean(await ClassDB.getMeta('pcPinlessMode',false));
@@ -300,7 +301,7 @@
     state.selectedClassId=await ClassDB.getMeta('selectedClassId',state.classes[0]?.id||null);
     state.lastBackupAt=await ClassDB.getMeta('lastBackupAt',null);state.lastSyncAt=await ClassDB.getMeta('lastSyncAt',null);state.backupDismissedUntil=await ClassDB.getMeta('backupDismissedUntil',null);
     if(!state.classes.some(item=>item.id===state.selectedClassId))state.selectedClassId=state.classes[0]?.id||null;
-    restoreRecoverableCleaningDraft();
+    // 掃除機能は画面から引退したが、既存データと下書きは互換性のため削除しない。
     // Shared/touch devices always restart in the pupil-safe screen.  A teacher
     // opens the teacher area explicitly and authenticates from there.  Keep
     // the opt-in desktop-only PIN bypass behavior for staff-room PCs.
@@ -312,7 +313,7 @@
 
   async function reloadStateFromDb(){
     state.theme=await ClassDB.getMeta('themePreference',window.matchMedia?.('(prefers-color-scheme: dark)').matches?'dark':'light');state.iconMode=await ClassDB.getMeta('featureIconMode','standard');state.emojiIcons={...DEFAULT_EMOJI_ICONS,...await ClassDB.getMeta('featureEmojiIcons',{})};state.rewardIcon=await ClassDB.getMeta('homeworkRewardIcon','🏅');
-    const thresholds=await ClassDB.getMeta('testGradeThresholds',null);state.testGradeThresholds=thresholds&&['A','B+','B','B-'].every(key=>thresholds[key]&&typeof thresholds[key]==='object')?thresholds:null;const monthly=await ClassDB.getMeta('showMonthlyForgotten',true),overview=await ClassDB.getMeta('pupilOverviewVisibility',{});state.pupilOverviewVisibility={daily:true,weekly:true,occasional:true,monthly,reward:true,...overview};state.showMonthlyForgotten=state.pupilOverviewVisibility.monthly;state.pupilKanaMode=Boolean(await ClassDB.getMeta('pupilKanaMode',false));state.footerLayout=normalizeFooterLayout(await ClassDB.getMeta('footerLayout',DEFAULT_FOOTER_LAYOUT));state.pcPinlessMode=Boolean(await ClassDB.getMeta('pcPinlessMode',false));
+    const thresholds=await ClassDB.getMeta('testGradeThresholds',null);state.testGradeThresholds=thresholds&&['A','B+','B','B-'].every(key=>thresholds[key]&&typeof thresholds[key]==='object')?thresholds:null;const monthly=await ClassDB.getMeta('showMonthlyForgotten',true),overview=await ClassDB.getMeta('pupilOverviewVisibility',{});state.pupilOverviewVisibility={daily:true,weekly:true,occasional:true,monthly,reward:true,...overview};state.showMonthlyForgotten=state.pupilOverviewVisibility.monthly;state.pupilMonthlyCountMode=await ClassDB.getMeta('pupilMonthlyCountMode','forgotten')==='submitted'?'submitted':'forgotten';state.pupilKanaMode=Boolean(await ClassDB.getMeta('pupilKanaMode',false));state.footerLayout=normalizeFooterLayout(await ClassDB.getMeta('footerLayout',DEFAULT_FOOTER_LAYOUT));state.pcPinlessMode=Boolean(await ClassDB.getMeta('pcPinlessMode',false));
     const info=await ClassDB.getMeta('informationMode',null),legacyExplanations=await ClassDB.getMeta('showExplanations',true);state.informationMode=['compact','standard','detailed'].includes(info)?info:(legacyExplanations?'standard':'compact');state.showExplanations=state.informationMode!=='compact';state.rosterDensity=await ClassDB.getMeta('rosterDensity','auto');state.onboardingStep=Number(await ClassDB.getMeta('onboardingStep',0));state.year=await ClassDB.get('years',await ClassDB.getMeta('activeYearId'));state.classes=state.year?(await ClassDB.getAllByIndex('classes','yearId',state.year.id)).sort((a,b)=>(b.isOwn-a.isOwn)||(a.order-b.order)):[];state.selectedClassId=await ClassDB.getMeta('selectedClassId',state.classes[0]?.id||null);if(!state.classes.some(item=>item.id===state.selectedClassId))state.selectedClassId=state.classes[0]?.id||null;state.lastBackupAt=await ClassDB.getMeta('lastBackupAt',null);state.lastSyncAt=await ClassDB.getMeta('lastSyncAt',null);state.backupDismissedUntil=await ClassDB.getMeta('backupDismissedUntil',null);applyTheme();return state;
   }
 
