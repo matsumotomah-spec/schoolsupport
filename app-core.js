@@ -8,7 +8,7 @@
   const PIN_LENGTH=6;
   const PIN_MAX_FAILURES=5;
   const PIN_LOCK_MS=30*1000;
-  const APP_VERSION='190';
+  const APP_VERSION='195';
   const APP_UPDATED_AT='2026-11-04';
   const PIN_ATTEMPT_KEY='classSupportPinAttemptsV1';
   const CLEANING_DRAFT_KEY_PREFIX='classSupportCleaningDraftV1:';
@@ -473,27 +473,23 @@
   async function prepareSetup(event){
     event.preventDefault();
     const error=document.getElementById('setup-error');
-    const password=document.getElementById('setup-password').value;
-    const password2=document.getElementById('setup-password2').value;
-    const pin=document.getElementById('setup-pin').value;
-    const pin2=document.getElementById('setup-pin2').value;
-    const yearNumber=Number(document.getElementById('setup-year').value);
-    const start=document.getElementById('setup-start').value,term=document.getElementById('setup-term').value,end=document.getElementById('setup-end').value;
-    if(password!==password2){error.textContent='パスワードが一致しません。';return;}
-    if(password.length<8){error.textContent='パスワードは8文字以上にしてください。';return;}
-    if(pin!==pin2){error.textContent='教師画面PINが一致しません。';return;}
-    if(!/^\d{6}$/.test(pin)){error.textContent='教師画面PINは数字6桁で設定してください。';return;}
-    if(!(start<=term&&term<=end)){error.textContent='年度と学期の日付順を確認してください。';return;}
+    const passwordField=document.getElementById('setup-password'),password2Field=document.getElementById('setup-password2'),pinField=document.getElementById('setup-pin'),pin2Field=document.getElementById('setup-pin2'),yearField=document.getElementById('setup-year'),startField=document.getElementById('setup-start'),termField=document.getElementById('setup-term'),endField=document.getElementById('setup-end');
+    const password=passwordField.value,password2=password2Field.value,pin=pinField.value,pin2=pin2Field.value,yearNumber=Number(yearField.value),start=startField.value,term=termField.value,end=endField.value;
+    if(password!==password2){showFormFieldProblem(error,[passwordField,password2Field],'パスワードが一致しません。2つの欄を確認してください。');return;}
+    if(password.length<8){showFormFieldProblem(error,[passwordField],'パスワードは8文字以上にしてください。');return;}
+    if(pin!==pin2){showFormFieldProblem(error,[pinField,pin2Field],'教師画面PINが一致しません。2つの欄を確認してください。');return;}
+    if(!/^\d{6}$/.test(pin)){showFormFieldProblem(error,[pinField],'教師画面PINは数字6桁で設定してください。');return;}
+    if(!(start<=term&&term<=end)){const early=term<start;showFormFieldProblem(error,[early?termField:endField],early?'前期終了日には、年度開始日以降の日付を選んでください。':'後期終了日には、前期終了日以降の日付を選んでください。');return;}
     error.textContent='';
     const code=recoveryCode();
     const mode=document.getElementById('setup-mode').value,gradeLevel=mode==='general'?Number(document.getElementById('setup-grade').value):null,group=mode==='general'?document.getElementById('setup-group').value.trim():'',className=mode==='support'?document.getElementById('setup-class').value.trim():`${gradeLevel}年${group}組`;
-    if((mode==='general'&&(!gradeLevel||!group))||(mode==='support'&&!className)){error.textContent=mode==='general'?'学年と組を入力してください。':'クラス名を入力してください。';return;}
+    if((mode==='general'&&(!gradeLevel||!group))||(mode==='support'&&!className)){showFormFieldProblem(error,mode==='general'?[document.getElementById('setup-grade'),document.getElementById('setup-group')]:[document.getElementById('setup-class')],mode==='general'?'学年と組を入力してください。':'クラス名を入力してください。');return;}
     state.setupDraft={
       year:{id:ClassDB.uid('year'),label:`${yearNumber}年度`,yearNumber,startDate:start,firstTermEnd:term,endDate:end,mode:document.getElementById('setup-mode').value,passwordHint:document.getElementById('setup-hint').value.trim(),auth:await createVerifier(password),pinAuth:await createVerifier(pin),recoveryAuth:await createVerifier(code),recoverySecretProtected:await protectText(code,password)},
       classItem:{id:ClassDB.uid('class'),name:className,gradeLevel,color:document.querySelector('[data-color-code]').value.trim(),isOwn:true,isSupport:mode==='support',recordSubjects:[...SUBJECTS],order:0},
       code,secret:password
     };
-    if(!validColor(state.setupDraft.classItem.color)){error.textContent='カラーコードは #397257 のように入力してください。';state.setupDraft=null;return;}
+    if(!validColor(state.setupDraft.classItem.color)){showFormFieldProblem(error,[document.querySelector('#setup-colors [data-color-code]')],'カラーコードは #397257 のように入力してください。');state.setupDraft=null;return;}
     renderRecoveryConfirmation();
   }
 
@@ -518,8 +514,8 @@
 
   async function completeSetup(event){
     event.preventDefault();
-    const input=document.getElementById('recovery-confirm').value.trim().toUpperCase();
-    if(input!==state.setupDraft.code){document.getElementById('recovery-error').textContent='緊急復旧コードが一致しません。';return;}
+    const field=document.getElementById('recovery-confirm'),input=field.value.trim().toUpperCase(),error=document.getElementById('recovery-error');
+    if(input!==state.setupDraft.code){showFormFieldProblem(error,[field],'緊急復旧コードが一致しません。保管したコードを確認してください。');return;}
     const year=await ClassDB.put('years',state.setupDraft.year);
     const classItem=await ClassDB.put('classes',{...state.setupDraft.classItem,yearId:year.id});
     await ClassDB.setMeta('activeYearId',year.id);
@@ -570,13 +566,12 @@
       const error=document.getElementById('auth-error');
       if(Date.now()<state.pinLockedUntil){error.textContent=`入力を${Math.ceil((state.pinLockedUntil-Date.now())/1000)}秒待ってください。`;return;}
       const pin=document.getElementById('auth-pin').value;
-      if(!/^\d{6}$/.test(pin)){error.textContent='数字6桁で入力してください。';return;}
+      if(!/^\d{6}$/.test(pin)){showFormFieldProblem(error,[document.getElementById('auth-pin')],'数字6桁で入力してください。');return;}
       if(!await verifySecret(pin,state.year.pinAuth)){
         state.pinFailures+=1;
         if(state.pinFailures>=PIN_MAX_FAILURES){state.pinFailures=0;state.pinLockedUntil=Date.now()+PIN_LOCK_MS;savePinAttempts();closeDialog();openPinAuthentication(onSuccess);return;}
         savePinAttempts();
-        error.textContent=`PINが違います。あと${PIN_MAX_FAILURES-state.pinFailures}回で30秒間ロックします。`;
-        document.getElementById('auth-pin').setAttribute('aria-invalid','true');document.getElementById('auth-pin').focus();document.getElementById('auth-pin').select();return;
+        const field=document.getElementById('auth-pin');showFormFieldProblem(error,[field],`PINが違います。あと${PIN_MAX_FAILURES-state.pinFailures}回で30秒間ロックします。`);field.select();return;
       }
       state.pinFailures=0;state.pinLockedUntil=0;savePinAttempts();closeDialog();unlockTeacher();onSuccess();
     });
@@ -589,7 +584,7 @@
     document.getElementById('auth-recovery').addEventListener('click',openPasswordRecovery);
     document.getElementById('annual-auth-form').addEventListener('submit',async event=>{
       event.preventDefault();const password=document.getElementById('auth-password').value;
-      if(!await verifySecret(password,state.year.auth)){document.getElementById('auth-password').setAttribute('aria-invalid','true');document.getElementById('auth-password').focus();document.getElementById('auth-error').textContent='データ保護パスワードを確認して、もう一度入力してください。';return;}
+      if(!await verifySecret(password,state.year.auth)){showFormFieldProblem('auth-error',[document.getElementById('auth-password')],'データ保護パスワードを確認して、もう一度入力してください。');return;}
       state.pinFailures=0;state.pinLockedUntil=0;savePinAttempts();closeDialog();unlockTeacher(password);onSuccess();
     });
   }
@@ -598,10 +593,10 @@
     openDialog(`<h2>教師画面PINを設定</h2><p class="muted">従来データを安全に引き継ぐため、データ保護パスワードで一度確認し、日常用の数字6桁を設定します。</p><form id="pin-migration-form"><div class="field"><label for="migration-password">現在のデータ保護パスワード</label><input class="input" id="migration-password" type="password" autocomplete="current-password" required autofocus></div><div class="form-grid section"><div class="field"><label for="migration-pin">新しい教師画面PIN</label><input class="input pin-input" id="migration-pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></div><div class="field"><label for="migration-pin2">PIN確認</label><input class="input pin-input" id="migration-pin2" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></div></div><p class="error" id="pin-migration-error"></p><div class="dialog-actions"><button type="button" class="button" id="pin-migration-cancel">キャンセル</button><button type="submit" class="button primary">PINを設定して開く</button></div></form>`);
     document.getElementById('pin-migration-cancel').addEventListener('click',requestDialogClose);
     document.getElementById('pin-migration-form').addEventListener('submit',async event=>{
-      event.preventDefault();const error=document.getElementById('pin-migration-error'),password=document.getElementById('migration-password').value,pin=document.getElementById('migration-pin').value,pin2=document.getElementById('migration-pin2').value;
-      if(!await verifySecret(password,state.year.auth)){error.textContent='データ保護パスワードが違います。';return;}
-      if(pin!==pin2){error.textContent='PINが一致しません。';return;}
-      if(!/^\d{6}$/.test(pin)){error.textContent='PINは数字6桁で設定してください。';return;}
+      event.preventDefault();const error=document.getElementById('pin-migration-error'),passwordField=document.getElementById('migration-password'),pinField=document.getElementById('migration-pin'),pin2Field=document.getElementById('migration-pin2'),password=passwordField.value,pin=pinField.value,pin2=pin2Field.value;
+      if(!await verifySecret(password,state.year.auth)){showFormFieldProblem(error,[passwordField],'データ保護パスワードが違います。');return;}
+      if(pin!==pin2){showFormFieldProblem(error,[pinField,pin2Field],'PINが一致しません。2つの欄を確認してください。');return;}
+      if(!/^\d{6}$/.test(pin)){showFormFieldProblem(error,[pinField],'PINは数字6桁で設定してください。');return;}
       state.year=await ClassDB.put('years',{...state.year,pinAuth:await createVerifier(pin)});closeDialog();unlockTeacher(password);showToast('教師用PINを設定しました');onSuccess();
     });
   }
@@ -613,7 +608,7 @@
       openDialog(`<h2>データ保護パスワードを入力</h2><p class="muted">暗号化・復号を行うときだけ必要です。年度が変わっても同じものを続けて使えます。</p>${state.year?.passwordHint?`<p class="panel small">ヒント：${esc(state.year.passwordHint)}</p>`:''}<form id="crypto-auth-form"><div class="field"><label for="crypto-password">データ保護パスワード</label><input class="input" id="crypto-password" type="password" autocomplete="current-password" autofocus required></div><p class="error" id="crypto-auth-error"></p><div class="dialog-actions"><button type="button" class="button" id="crypto-auth-cancel">キャンセル</button><button type="submit" class="button primary">続ける</button></div></form>`);
       dialog.addEventListener('cancel',onDialogCancel,{once:true});
       document.getElementById('crypto-auth-cancel').addEventListener('click',()=>{if(requestDialogClose())finish(false);});
-      document.getElementById('crypto-auth-form').addEventListener('submit',async event=>{event.preventDefault();const password=document.getElementById('crypto-password').value;if(!await verifySecret(password,state.year.auth)){document.getElementById('crypto-auth-error').textContent='データ保護パスワードが違います。';return;}state.sessionSecret=password;closeDialog();finish(true);});
+      document.getElementById('crypto-auth-form').addEventListener('submit',async event=>{event.preventDefault();const field=document.getElementById('crypto-password'),password=field.value;if(!await verifySecret(password,state.year.auth)){showFormFieldProblem('crypto-auth-error',[field],'データ保護パスワードが違います。もう一度入力してください。');return;}state.sessionSecret=password;closeDialog();finish(true);});
     });
   }
 
@@ -624,9 +619,9 @@
 
   async function recoverPasswordFromBackup(event){
     event.preventDefault();
-    const error=document.getElementById('password-recovery-error'),file=document.getElementById('recovery-backup-file').files[0],code=document.getElementById('recovery-code-input').value.trim().toUpperCase(),password=document.getElementById('recovery-new-password').value,password2=document.getElementById('recovery-new-password2').value;
-    if(password!==password2){error.textContent='新しいパスワードが一致しません。';return;}
-    if(password.length<8){error.textContent='新しいパスワードは8文字以上にしてください。';return;}
+    const error=document.getElementById('password-recovery-error'),fileField=document.getElementById('recovery-backup-file'),codeField=document.getElementById('recovery-code-input'),passwordField=document.getElementById('recovery-new-password'),password2Field=document.getElementById('recovery-new-password2'),file=fileField.files[0],code=codeField.value.trim().toUpperCase(),password=passwordField.value,password2=password2Field.value;
+    if(password!==password2){showFormFieldProblem(error,[passwordField,password2Field],'新しいパスワードが一致しません。2つの欄を確認してください。');return;}
+    if(password.length<8){showFormFieldProblem(error,[passwordField],'新しいパスワードは8文字以上にしてください。');return;}
     error.textContent='復旧処理中です…';
     try{
       if(!file&&state.year){if(!await verifySecret(code,state.year.recoveryAuth))throw new Error('緊急復旧コードが一致しません');state.year=await ClassDB.put('years',{...state.year,auth:await createVerifier(password),recoverySecretProtected:await protectText(code,password)});unlockTeacher(password);closeDialog();showToast('緊急復旧コードでデータ保護パスワードを再設定しました');renderHome();return;}
@@ -643,7 +638,7 @@
       openDialog(`<h2>${esc(payload.yearLabel)}を復旧しますか</h2><p>クラス ${classes.length}件、児童 ${payload.data.students.length}人、記録 ${payload.data.records.length}件を確認しました。</p><p class="notice"><strong>この端末に現在ある新形式データを、選んだバックアップの内容へ置き換えます。</strong><br>以前のツール用データは削除しません。</p><div class="dialog-actions"><button type="button" class="button" id="recovery-replace-cancel">キャンセル</button><button type="button" class="button primary" id="recovery-replace-confirm">確認して復旧</button></div>`);
       document.getElementById('recovery-replace-cancel').addEventListener('click',requestDialogClose);
 document.getElementById('recovery-replace-confirm').addEventListener('click',event=>runOnce(event.currentTarget,async()=>{try{await ClassDB.replaceAllRaw(replacement);await reloadStateFromDb();unlockTeacher(password);closeDialog();showToast('バックアップを復旧し、新しいデータ保護パスワードを設定しました');renderHome();}catch(problem){openDialog(`<h2>復旧を完了できませんでした</h2><p>${esc(problem.message||'端末への保存に失敗しました')}</p><p class="muted">元のデータは変更されていません。空き容量を確認して、もう一度お試しください。</p><div class="dialog-actions"><button type="button" class="button primary" id="recovery-error-close">OK</button></div>`);document.getElementById('recovery-error-close').addEventListener('click',requestDialogClose);}}));
-    }catch(problem){error.textContent=problem.message||'復旧できませんでした';}
+    }catch(problem){const message=problem.message||'復旧できませんでした';if(/コード/.test(message))showFormFieldProblem(error,[codeField],message);else if(/バックアップ|ファイル|クラス|形式/.test(message))showFormFieldProblem(error,file?[fileField,codeField]:[fileField],message);else error.textContent=message;}
   }
 
   async function setOnboardingStep(step){state.onboardingStep=step;await ClassDB.setMeta('onboardingStep',step);}

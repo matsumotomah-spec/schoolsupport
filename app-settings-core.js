@@ -2,13 +2,16 @@
   const settingsProblemCleanup=new WeakMap();
   function showSettingsFieldProblem(errorId,fields,message){
     const error=document.getElementById(errorId);
-    if(!error)return;
+    fields=[...new Set((fields||[]).filter(Boolean))];
+    if(!error||!fields.length)return;
     settingsProblemCleanup.get(error)?.();
     const markers=[];
     function clear(){
       for(const marker of markers)marker.remove();
       for(const field of fields){
         field.removeEventListener('input',clear);
+        field.removeEventListener('change',clear);
+        field.removeEventListener('click',clear);
         field.removeAttribute('aria-invalid');
         const ids=(field.getAttribute('aria-describedby')||'').split(/\s+/).filter(id=>id&&id!==errorId);
         if(ids.length)field.setAttribute('aria-describedby',ids.join(' '));else field.removeAttribute('aria-describedby');
@@ -21,9 +24,9 @@
       marker.setAttribute('aria-hidden','true');field.after(marker);markers.push(marker);
       field.setAttribute('aria-invalid','true');
       const ids=new Set((field.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean));
-      ids.add(errorId);field.setAttribute('aria-describedby',[...ids].join(' '));field.addEventListener('input',clear);
+      ids.add(errorId);field.setAttribute('aria-describedby',[...ids].join(' '));for(const type of ['input','change','click'])field.addEventListener(type,clear,{once:true});
     }
-    settingsProblemCleanup.set(error,clear);error.textContent=message;const first=fields[0],focusTarget=first?.matches?.('input,select,textarea,button,[tabindex]')?first:first?.querySelector?.('input:not(:disabled),select:not(:disabled),textarea:not(:disabled),button:not(:disabled),[tabindex]');(focusTarget||first)?.focus?.();
+    settingsProblemCleanup.set(error,clear);error.setAttribute?.('role','alert');error.textContent=message;const first=fields[0],focusTarget=first?.matches?.('input,select,textarea,button,[tabindex]')?first:first?.querySelector?.('input:not(:disabled):not([type="hidden"]),select:not(:disabled),textarea:not(:disabled),button:not(:disabled),[tabindex]');(focusTarget||first)?.focus?.();
   }
 
   const SETTINGS_CATEGORIES={
