@@ -8,8 +8,8 @@
   const PIN_LENGTH=6;
   const PIN_MAX_FAILURES=5;
   const PIN_LOCK_MS=30*1000;
-  const APP_VERSION='183';
-  const APP_UPDATED_AT='2026-10-05';
+  const APP_VERSION='190';
+  const APP_UPDATED_AT='2026-11-04';
   const PIN_ATTEMPT_KEY='classSupportPinAttemptsV1';
   const CLEANING_DRAFT_KEY_PREFIX='classSupportCleaningDraftV1:';
   const CLEANING_DRAFT_MAX_BYTES=200000;
@@ -20,6 +20,9 @@
   const WEEKLY_CREATOR_DRAFT_KEY_PREFIX='classSupportWeeklyCreatorDraftV1:';
   const WEEKLY_CREATOR_DRAFT_MAX_BYTES=20000;
   const WEEKLY_CREATOR_DRAFT_TTL_MS=7*24*60*60*1000;
+  const USAGE_STATS_KEY='usageStatsV1';
+  const USAGE_ENABLED_KEY='usageStatsEnabled';
+  const USAGE_RETENTION_DAYS=90;
   const COLORS=['#d85b5b','#ef9fb4','#4e78b8','#9adfe8','#efd66e','#397257','#7651a8'];
   const SUBJECTS=['国語','算数','理科','社会','生活','音楽','図画工作','家庭','体育','外国語','道徳','総合','自立活動'];
   const SUPPORT_TAGS={
@@ -78,6 +81,7 @@
     dataInSettings:false,
     weeklyPromptShown:new Set(),
     feedback:null,
+    usageStatsEnabled:true,
     iconMode:'standard',
     emojiIcons:{...DEFAULT_EMOJI_ICONS},
     rewardIcon:'🏅',
@@ -172,7 +176,7 @@
 
   const HELP_TOPICS={
     home:['教師用ホーム','操作するクラスを選び、今日使う機能を開きます。「要対応○人」は確認が必要な児童数です。','児童に渡すときは、画面下の「児童用の提出画面」を押してください。',['最初に上部の「操作中」で現在のクラスを確認します。','大きい機能ボタン、または画面下部の機能名を押します。','週の初めに案内が出たら、今週分の週宿題を作るか選びます。']],
-    daily:['毎日の宿題','その日の提出状況と、今週の未解決の忘れ物を確認します。当日は欠席者を除き「提出忘れ」から始まります。','初期状態の児童名を押し、先生用では提出・忘れた・一部忘れた・未提出から選びます。欠席は出欠タブまたは欠席の一括設定で記録します。',['児童用の初期選択は、提出・忘れた・一部忘れたの3つです。「未提出」は先生だけが設定できます。','「提出忘れ」は内部では忘れとして集計し、状態を選ぶと通常の表示に変わります。','欠席の日は宿題忘れ・月間回数・勲章の判定に含めません。','児童詳細の「宿題・提出物」から、児童用画面で個別に状態を隠せます。']],
+    daily:['毎日の宿題','その日の提出状況と、前回の未解決の忘れ物を確認します。当日は欠席者を除き「提出忘れ」から始まります。','「提出忘れ」の児童名を押すと、ワンタップで提出になります。前回の宿題に未解決の忘れがある場合だけ、前回分と今日の分を選ぶ画面が開きます。',['提出後にもう一度押すと、忘れた・一部忘れたなどへ切り替えられます。「未提出」は先生だけが設定できます。','欠席の日は宿題忘れ・月間回数・勲章の判定に含めません。','児童詳細の「宿題・提出物」から、児童用画面で個別に状態を隠せます。']],
     weekly:['週宿題','毎週または今週限りの宿題を作り、提出状況を記録します。','児童名を押すたびに、提出→忘れた→未提出の順で切り替わります。',['「毎週」にしても年度末まで一括作成しません。','次の月曜日以降に案内が出たら「今週分を作る」を押します。','土曜日の自動忘れを設定すると、金曜日までに未提出の児童を自動で「忘れた」にします。設定した日数以上の欠席児童は免除されます。']],
     records:['児童の記録','児童メモと行動の○を、同じ入口から記録・集計します。','一般級はカテゴリーを選んでから児童を押します。個別支援級は児童を選び、メモと行動の○をまとめて記録します。',['行動の○は、見つけたよい姿の記録です。○がない日は、できなかったという意味ではありません。','期間集計では、記録した○の件数を通知表作成時の材料として確認できます。']],
     memo:['児童メモ','児童を選び、教科とプラス評価タグを選ぶだけで保存できます。','個別支援級では、今期にメモがない教科を上部に表示します。'],
@@ -232,8 +236,87 @@
     document.documentElement.style.setProperty('--action-text',text);
     document.querySelector('meta[name="theme-color"]').setAttribute('content',color);
   }
+  let usageBuffer={},usageFlushTimer=null,usageFlushChain=Promise.resolve(),usageLastRoute='';
+  function safeUsageKey(value,fallback='unknown'){
+    const key=String(value||'').toLowerCase().replace(/[^a-z0-9-]/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'').slice(0,64);
+    return key||fallback;
+  }
+  function usageActionName(element){
+    const explicit=element.closest?.('[data-usage-action]')?.dataset.usageAction;
+    if(explicit)return safeUsageKey(explicit);
+    const target=element.closest?.('button,a,input,select,summary');
+    if(!target||target.closest('[data-usage-ignore]'))return null;
+    const safeValues={tool:['daily','weekly','certificate','records','assessment','tests','grades','occasional','seating','reports','support'],footerTool:FOOTER_ITEMS.map(([id])=>id),settingsRoute:['appearance','footer','usage','classes','records','safety','data','year','tags','prompt'],guideTab:['classes','operation','records','safety','help']};
+    for(const [key,allowed] of Object.entries(safeValues)){const value=target.dataset?.[key];if(value&&allowed.includes(value))return`${key}-${value}`;}
+    const id=String(target.id||'');if(/password|passcode|pin|secret|recovery|file/i.test(id))return'protected-control';if(/^[a-z][a-z-]{1,47}$/.test(id))return`id-${id}`;
+    const dataKey=Object.keys(target.dataset||{}).find(key=>!['studentId','toolStudent','recordId'].includes(key));
+    if(dataKey)return`control-${safeUsageKey(dataKey)}`;
+    if(target.matches('summary'))return'open-details';
+    return target.matches('select,input')?'change-control':'button';
+  }
+  function recordUsage(kind,key){
+    if(!state.usageStatsEnabled||!['screens','actions','errors'].includes(kind))return;
+    const day=today(),route=safeUsageKey(state.route,'unknown'),safeKey=safeUsageKey(key);
+    if(route!==usageLastRoute){usageLastRoute=route;const screenKey=`${day}|screens|${route}`;usageBuffer[screenKey]=(usageBuffer[screenKey]||0)+1;}
+    const bufferKey=`${day}|${kind}|${kind==='actions'?`${route}--${safeKey}`:safeKey}`;
+    usageBuffer[bufferKey]=(usageBuffer[bufferKey]||0)+1;
+    clearTimeout(usageFlushTimer);usageFlushTimer=setTimeout(flushUsageStats,1500);
+  }
+  function captureUsageEvent(event){const action=usageActionName(event.target);if(action)recordUsage('actions',action);}
+  async function flushUsageStats(){
+    clearTimeout(usageFlushTimer);usageFlushTimer=null;
+    const queued=usageBuffer;usageBuffer={};if(!Object.keys(queued).length)return;
+    usageFlushChain=usageFlushChain.then(async()=>{
+      const stored=await ClassDB.getMeta(USAGE_STATS_KEY,{version:1,days:{}}),stats=stored&&stored.version===1?stored:{version:1,days:{}};
+      for(const [compound,count] of Object.entries(queued)){const [day,kind,key]=compound.split('|');const bucket=stats.days[day]||(stats.days[day]={screens:{},actions:{},errors:{}});bucket[kind][key]=(bucket[kind][key]||0)+count;}
+      const cutoff=new Date();cutoff.setDate(cutoff.getDate()-USAGE_RETENTION_DAYS);const cutoffKey=`${cutoff.getFullYear()}-${String(cutoff.getMonth()+1).padStart(2,'0')}-${String(cutoff.getDate()).padStart(2,'0')}`;
+      for(const day of Object.keys(stats.days))if(day<cutoffKey)delete stats.days[day];
+      await ClassDB.setMeta(USAGE_STATS_KEY,stats);
+    }).catch(error=>{console.error('利用状況を保存できませんでした',error);});
+    return usageFlushChain;
+  }
+  async function clearUsageStats(){usageBuffer={};usageLastRoute='';await usageFlushChain;await ClassDB.setMeta(USAGE_STATS_KEY,{version:1,days:{}});}
+  function usageStatsSummary(stats,days=30){
+    const cutoff=new Date();cutoff.setDate(cutoff.getDate()-(days-1));const cutoffKey=`${cutoff.getFullYear()}-${String(cutoff.getMonth()+1).padStart(2,'0')}-${String(cutoff.getDate()).padStart(2,'0')}`,totals={screens:{},actions:{},errors:{}};
+    for(const [day,bucket] of Object.entries(stats?.days||{})){if(day<cutoffKey)continue;for(const kind of Object.keys(totals))for(const [key,count] of Object.entries(bucket[kind]||{}))totals[kind][key]=(totals[kind][key]||0)+Number(count||0);}
+    const sorted=kind=>Object.entries(totals[kind]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+    return{days,totals,screenRows:sorted('screens'),actionRows:sorted('actions'),errorCount:sorted('errors').reduce((sum,row)=>sum+row[1],0)};
+  }
+  let nativeValidationCounter=0;
+  function nativeValidationMessage(field){
+    const validity=field?.validity||{};
+    if(validity.valueMissing)return'この項目を入力してください。';
+    if(validity.typeMismatch)return'入力形式を確認してください。';
+    if(validity.patternMismatch)return field.classList?.contains('pin-input')?'数字6桁で入力してください。':'指定された形式で入力してください。';
+    if(validity.tooShort)return`${field.minLength}文字以上で入力してください。`;
+    if(validity.tooLong)return`${field.maxLength}文字以内で入力してください。`;
+    if(validity.rangeUnderflow)return`${field.min}以上で入力してください。`;
+    if(validity.rangeOverflow)return`${field.max}以下で入力してください。`;
+    if(validity.stepMismatch||validity.badInput)return'入力できる数値や日付を確認してください。';
+    return field.validationMessage||'入力内容を確認してください。';
+  }
+  function clearNativeFieldProblem(field){
+    const messageId=field?.dataset?.nativeValidationMessage;if(!messageId)return;
+    document.getElementById(messageId)?.remove();delete field.dataset.nativeValidationMessage;field.removeAttribute('aria-invalid');
+    const described=(field.getAttribute('aria-describedby')||'').split(/\s+/).filter(id=>id&&id!==messageId);
+    if(described.length)field.setAttribute('aria-describedby',described.join(' '));else field.removeAttribute('aria-describedby');
+  }
+  function showNativeFieldProblem(field){
+    if(!field?.matches?.('input,select,textarea')||field.validity?.valid)return;
+    clearNativeFieldProblem(field);const message=document.createElement('small'),messageId=`field-validation-${++nativeValidationCounter}`;
+    message.id=messageId;message.className='field-validation-message';message.dataset.nativeValidation='';message.setAttribute('role','alert');message.textContent=nativeValidationMessage(field);field.insertAdjacentElement('afterend',message);
+    field.dataset.nativeValidationMessage=messageId;field.setAttribute('aria-invalid','true');const described=new Set((field.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean));described.add(messageId);field.setAttribute('aria-describedby',[...described].join(' '));
+  }
+  const formFieldProblemCleanup=new WeakMap();
+  function showFormFieldProblem(errorTarget,fields,message){
+    const error=typeof errorTarget==='string'?document.getElementById(errorTarget):errorTarget,targets=[...new Set((fields||[]).filter(Boolean))];if(!error||!targets.length)return;
+    formFieldProblemCleanup.get(error)?.();const markers=[];
+    const clear=()=>{for(const marker of markers)marker.remove();for(const field of targets){field.removeEventListener('input',clear);field.removeEventListener('change',clear);field.removeEventListener('click',clear);field.removeAttribute('aria-invalid');const ids=(field.getAttribute('aria-describedby')||'').split(/\s+/).filter(id=>id&&id!==error.id);if(ids.length)field.setAttribute('aria-describedby',ids.join(' '));else field.removeAttribute('aria-describedby');}error.textContent='';formFieldProblemCleanup.delete(error);};
+    for(const field of targets){const marker=document.createElement('small');marker.className='field-validation-marker';marker.textContent='要確認';marker.setAttribute('aria-hidden','true');field.insertAdjacentElement?.('afterend',marker)||field.after?.(marker);markers.push(marker);field.setAttribute('aria-invalid','true');const ids=new Set((field.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean));if(error.id)ids.add(error.id);if(ids.size)field.setAttribute('aria-describedby',[...ids].join(' '));for(const type of ['input','change','click'])field.addEventListener(type,clear,{once:true});}
+    formFieldProblemCleanup.set(error,clear);error.setAttribute?.('role','alert');error.textContent=message;const focusTarget=targets[0].matches?.('input,select,textarea,button,[tabindex]')?targets[0]:targets[0].querySelector?.('input:not(:disabled),select:not(:disabled),textarea:not(:disabled),button:not(:disabled),[tabindex]');focusTarget?.focus?.();
+  }
   function showToast(message){toastElement.innerHTML=`<span>${esc(friendlyTerms(message))}</span>`;toastElement.classList.remove('with-action');toastElement.classList.add('show');clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>toastElement.classList.remove('show'),2200);}
-  function showUndoToast(message,undo){toastElement.innerHTML=`<span>${esc(message)}</span><button type="button" aria-label="直前の変更を元に戻す">元に戻す</button>`;toastElement.classList.add('show','with-action');clearTimeout(showToast.timer);const button=toastElement.querySelector('button');let available=true;button.addEventListener('click',async()=>{if(!available)return;available=false;button.disabled=true;try{await undo();toastElement.classList.remove('show','with-action');showToast('元に戻しました');}catch(error){console.error(error);available=true;button.disabled=false;toastElement.querySelector('span').textContent='元に戻せませんでした。もう一度お試しください';}});showToast.timer=setTimeout(()=>{available=false;toastElement.classList.remove('show','with-action');},10000);}
+  function showUndoToast(message,undo){toastElement.innerHTML=`<span>${esc(message)}</span><button type="button" data-usage-action="undo" aria-label="直前の変更を元に戻す">元に戻す</button>`;toastElement.classList.add('show','with-action');clearTimeout(showToast.timer);const button=toastElement.querySelector('button');let available=true;button.addEventListener('click',async()=>{if(!available)return;available=false;button.disabled=true;try{await undo();toastElement.classList.remove('show','with-action');showToast('元に戻しました');}catch(error){console.error(error);available=true;button.disabled=false;toastElement.querySelector('span').textContent='元に戻せませんでした。もう一度お試しください';}});showToast.timer=setTimeout(()=>{available=false;toastElement.classList.remove('show','with-action');},10000);}
   function markFeedback(studentId,status){state.feedback={studentId,status,until:Date.now()+700};}
   function feedbackClass(studentId){const item=state.feedback;if(!item||item.studentId!==studentId||Date.now()>item.until)return'';return` just-updated feedback-${item.status||'changed'}`;}
   function closeDialog(options={}){const form=dialog.querySelector('form');if(form&&!options.keepDraft)clearFormDraft(form);if(dialog.open)dialog.close();if(!options.keepContents)dialog.innerHTML='';dialog.className='app-dialog';}
@@ -268,6 +351,7 @@
     await purgeExpiredTrash();
     await reconcileLegacyDailyHomeworkIds();
     await migrateAttendanceRecordsV155();
+    state.usageStatsEnabled=Boolean(await ClassDB.getMeta(USAGE_ENABLED_KEY,true));
     state.theme=await ClassDB.getMeta('themePreference',window.matchMedia?.('(prefers-color-scheme: dark)').matches?'dark':'light');
     state.iconMode=await ClassDB.getMeta('featureIconMode','standard');
     state.emojiIcons={...DEFAULT_EMOJI_ICONS,...await ClassDB.getMeta('featureEmojiIcons',{})};
@@ -314,6 +398,7 @@
   async function reloadStateFromDb(){
     state.theme=await ClassDB.getMeta('themePreference',window.matchMedia?.('(prefers-color-scheme: dark)').matches?'dark':'light');state.iconMode=await ClassDB.getMeta('featureIconMode','standard');state.emojiIcons={...DEFAULT_EMOJI_ICONS,...await ClassDB.getMeta('featureEmojiIcons',{})};state.rewardIcon=await ClassDB.getMeta('homeworkRewardIcon','🏅');
     const thresholds=await ClassDB.getMeta('testGradeThresholds',null);state.testGradeThresholds=thresholds&&['A','B+','B','B-'].every(key=>thresholds[key]&&typeof thresholds[key]==='object')?thresholds:null;const monthly=await ClassDB.getMeta('showMonthlyForgotten',true),overview=await ClassDB.getMeta('pupilOverviewVisibility',{});state.pupilOverviewVisibility={daily:true,weekly:true,occasional:true,monthly,reward:true,...overview};state.showMonthlyForgotten=state.pupilOverviewVisibility.monthly;state.pupilMonthlyCountMode=await ClassDB.getMeta('pupilMonthlyCountMode','forgotten')==='submitted'?'submitted':'forgotten';state.pupilKanaMode=Boolean(await ClassDB.getMeta('pupilKanaMode',false));state.footerLayout=normalizeFooterLayout(await ClassDB.getMeta('footerLayout',DEFAULT_FOOTER_LAYOUT));state.pcPinlessMode=Boolean(await ClassDB.getMeta('pcPinlessMode',false));
+    state.usageStatsEnabled=Boolean(await ClassDB.getMeta(USAGE_ENABLED_KEY,true));
     const info=await ClassDB.getMeta('informationMode',null),legacyExplanations=await ClassDB.getMeta('showExplanations',true);state.informationMode=['compact','standard','detailed'].includes(info)?info:(legacyExplanations?'standard':'compact');state.showExplanations=state.informationMode!=='compact';state.rosterDensity=await ClassDB.getMeta('rosterDensity','auto');state.onboardingStep=Number(await ClassDB.getMeta('onboardingStep',0));state.year=await ClassDB.get('years',await ClassDB.getMeta('activeYearId'));state.classes=state.year?(await ClassDB.getAllByIndex('classes','yearId',state.year.id)).sort((a,b)=>(b.isOwn-a.isOwn)||(a.order-b.order)):[];state.selectedClassId=await ClassDB.getMeta('selectedClassId',state.classes[0]?.id||null);if(!state.classes.some(item=>item.id===state.selectedClassId))state.selectedClassId=state.classes[0]?.id||null;state.lastBackupAt=await ClassDB.getMeta('lastBackupAt',null);state.lastSyncAt=await ClassDB.getMeta('lastSyncAt',null);state.backupDismissedUntil=await ClassDB.getMeta('backupDismissedUntil',null);applyTheme();return state;
   }
 

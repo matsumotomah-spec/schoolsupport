@@ -1,6 +1,6 @@
 "use strict";
 
-  function renderOperationSettings(){const target=document.getElementById('settings-content');target.innerHTML=`${settingsPageLead('画面と操作','授業中に見やすく、迷わず操作できるように整えます。','operation')}${settingsRouteCards([['appearance','画面と児童用の表示','画面の明るさ、児童用の文字、児童用一覧に表示する内容を変更します。',`${state.theme==='dark'?'ダーク':'ライト'}・${state.pupilKanaMode?'ひらがな':'通常'}`,'開く','この端末・全クラス共通'],['footer','下部メニュー','全クラス共通のフッターメニューを、表示・非表示と順番で整えます。',`${state.footerLayout.length}項目を表示中`,'並べ替える','全クラス共通']])}`;wireSettingsHome(target);wireSettingsRoutes(target);}
+  function renderOperationSettings(){const target=document.getElementById('settings-content');target.innerHTML=`${settingsPageLead('画面と操作','授業中に見やすく、迷わず操作できるように整えます。','operation')}${settingsRouteCards([['appearance','画面と児童用の表示','画面の明るさ、児童用の文字、児童用一覧に表示する内容を変更します。',`${state.theme==='dark'?'ダーク':'ライト'}・${state.pupilKanaMode?'ひらがな':'通常'}`,'開く','この端末・全クラス共通'],['footer','下部メニュー','全クラス共通のフッターメニューを、表示・非表示と順番で整えます。',`${state.footerLayout.length}項目を表示中`,'並べ替える','全クラス共通'],['usage','利用状況と改善','画面やボタンの利用回数だけを端末内に記録し、改善の優先順位を確認します。',state.usageStatsEnabled?'記録中':'停止中','確認する','この端末のみ']])}`;wireSettingsHome(target);wireSettingsRoutes(target);}
 
   function refreshFooterBar(){const footer=document.querySelector('.teacher-footer');if(!footer)return;const active=footer.querySelector('[aria-current="page"]')?.dataset.footerTool||'';footer.style.setProperty('--footer-count',state.footerLayout.length);footer.innerHTML=state.footerLayout.map(id=>`<button type="button" data-footer-tool="${id}" aria-current="${active===id?'page':'false'}" title="${esc(footerLabel(id))}へ切り替える"><span>${featureIcon(id)}</span>${esc(footerLabel(id))}</button>`).join('');footer.querySelectorAll('[data-footer-tool]').forEach(button=>button.addEventListener('click',()=>openFooterItem(button.dataset.footerTool)));}
 
@@ -20,4 +20,21 @@
     
     form.querySelector('.button-row.end')?.replaceChildren(Object.assign(document.createElement('p'),{className:'muted small auto-save-note',textContent:'この画面の変更は自動保存されています。'}));
     form.addEventListener('submit',async event=>{event.preventDefault();await saveAppearanceImmediately();});
+  }
+
+  const USAGE_SCREEN_LABELS={boot:'起動',setup:'初回設定','teacher-home':'先生ホーム','teacher-daily':'毎日の宿題','teacher-weekly':'週宿題','teacher-occasional':'提出物','teacher-settings':'設定','teacher-records':'児童の記録','teacher-assessment':'ノート評価','teacher-tests':'小テスト','teacher-grades':'成績管理','teacher-certificate':'ミニ賞状','teacher-seating':'席替え','teacher-reports':'所見素材',pupil:'児童用画面'};
+  function usageScreenLabel(key){return USAGE_SCREEN_LABELS[key]||key.replaceAll('-','・');}
+  function usageActionLabel(key){
+    const [route,action='操作']=key.split('--'),known={undo:'元に戻す','open-details':'詳細を開く','change-control':'選択を変更','button':'ボタン操作','tool-daily':'毎日の宿題を開く','tool-weekly':'週宿題を開く','tool-occasional':'提出物を開く','tool-records':'児童の記録を開く','id-pupil-mode':'児童用画面を開く'};
+    return`${usageScreenLabel(route)}：${known[action]||action.replace(/^id-/,'').replace(/^control-/,'').replaceAll('-','・')}`;
+  }
+  async function renderUsageSettings(){
+    await flushUsageStats();
+    const target=document.getElementById('settings-content');if(state.settingsTab!=='usage'||!target)return;
+    const stats=await ClassDB.getMeta(USAGE_STATS_KEY,{version:1,days:{}}),summary=usageStatsSummary(stats,30),screenTotal=summary.screenRows.reduce((sum,row)=>sum+row[1],0),actionTotal=summary.actionRows.reduce((sum,row)=>sum+row[1],0),list=(rows,labeler)=>rows.slice(0,8).map(([key,count])=>`<li><span>${esc(labeler(key))}</span><strong>${count}回</strong></li>`).join('')||'<li class="muted">まだ記録がありません。</li>';
+    target.innerHTML=`${settingsPageLead('利用状況と改善','この端末で使った画面と操作の回数を確認します。児童名・点数・入力内容は記録しません。','operation','この端末のみ')}<section class="settings-detail-card usage-setting-card"><h2>記録の設定</h2><label class="check-row"><input type="checkbox" id="usage-stats-enabled" ${state.usageStatsEnabled?'checked':''}> 利用状況をこの端末内に記録する</label><p class="muted small">日別・画面別・操作別の回数だけを最大90日間保存します。同期ファイル、バックアップ、差分同期には含まれません。</p></section><section class="usage-summary-grid" aria-label="直近30日の集計"><div><span>画面を開いた回数</span><strong>${screenTotal}</strong></div><div><span>操作した回数</span><strong>${actionTotal}</strong></div><div><span>画面エラー</span><strong>${summary.errorCount}</strong></div></section><section class="settings-detail-card"><h2>よく使う画面</h2><ol class="usage-ranking">${list(summary.screenRows,usageScreenLabel)}</ol></section><section class="settings-detail-card"><h2>よく使う操作</h2><ol class="usage-ranking">${list(summary.actionRows,usageActionLabel)}</ol></section><section class="settings-detail-card"><h2>集計の利用と削除</h2><p class="muted small">集計をコピーすると、改善相談に貼り付けられる文字だけを作ります。</p><div class="button-row"><button type="button" class="button" id="usage-copy">直近30日の集計をコピー</button><button type="button" class="button danger" id="usage-clear" data-usage-ignore>記録をすべて削除</button></div></section>`;
+    wireSettingsHome(target);
+    document.getElementById('usage-stats-enabled').addEventListener('change',async event=>{await flushUsageStats();state.usageStatsEnabled=event.target.checked;await ClassDB.setMeta(USAGE_ENABLED_KEY,state.usageStatsEnabled);showToast(state.usageStatsEnabled?'利用状況の記録を始めました':'利用状況の記録を停止しました');renderUsageSettings();});
+    document.getElementById('usage-copy').addEventListener('click',async()=>{const lines=[`利用状況（この端末・直近${summary.days}日）`,`画面 ${screenTotal}回／操作 ${actionTotal}回／エラー ${summary.errorCount}回`,'','よく使う画面',...summary.screenRows.slice(0,8).map(([key,count])=>`・${usageScreenLabel(key)}：${count}回`),'','よく使う操作',...summary.actionRows.slice(0,8).map(([key,count])=>`・${usageActionLabel(key)}：${count}回`)];await copyText(lines.join('\n'));showToast('利用状況の集計をコピーしました');});
+    document.getElementById('usage-clear').addEventListener('click',async()=>{if(!window.confirm('この端末の利用状況をすべて削除しますか？提出記録などのデータは削除されません。'))return;await clearUsageStats();showToast('利用状況を削除しました');renderUsageSettings();});
   }

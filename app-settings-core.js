@@ -1,4 +1,30 @@
 "use strict";
+  const settingsProblemCleanup=new WeakMap();
+  function showSettingsFieldProblem(errorId,fields,message){
+    const error=document.getElementById(errorId);
+    if(!error)return;
+    settingsProblemCleanup.get(error)?.();
+    const markers=[];
+    function clear(){
+      for(const marker of markers)marker.remove();
+      for(const field of fields){
+        field.removeEventListener('input',clear);
+        field.removeAttribute('aria-invalid');
+        const ids=(field.getAttribute('aria-describedby')||'').split(/\s+/).filter(id=>id&&id!==errorId);
+        if(ids.length)field.setAttribute('aria-describedby',ids.join(' '));else field.removeAttribute('aria-describedby');
+      }
+      error.textContent='';settingsProblemCleanup.delete(error);
+    }
+    for(const field of fields){
+      const marker=document.createElement('small');
+      marker.className='settings-field-problem';marker.textContent='要確認';
+      marker.setAttribute('aria-hidden','true');field.after(marker);markers.push(marker);
+      field.setAttribute('aria-invalid','true');
+      const ids=new Set((field.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean));
+      ids.add(errorId);field.setAttribute('aria-describedby',[...ids].join(' '));field.addEventListener('input',clear);
+    }
+    settingsProblemCleanup.set(error,clear);error.textContent=message;const first=fields[0],focusTarget=first?.matches?.('input,select,textarea,button,[tabindex]')?first:first?.querySelector?.('input:not(:disabled),select:not(:disabled),textarea:not(:disabled),button:not(:disabled),[tabindex]');(focusTarget||first)?.focus?.();
+  }
 
   const SETTINGS_CATEGORIES={
     classes:{title:'クラスと児童',description:'クラス、名簿、転入・転出、教科を管理します。'},
@@ -6,8 +32,8 @@
     records:{title:'記録の候補',description:'児童メモ、賞状、支援級の記録、所見で使う候補を整えます。'},
     safety:{title:'データと安全',description:'同期・保存、年度、教師用PINを管理します。'}
   };
-  function settingsCategoryFor(tab=state.settingsTab){if(tab==='classes')return'classes';if(['operation','appearance','footer'].includes(tab))return'operation';if(['records','tags','prompt'].includes(tab))return'records';if(['safety','data','year'].includes(tab))return'safety';return null;}
-  function settingsScopeFor(tab=state.settingsTab){if(tab==='classes')return'年度・クラス単位';if(tab==='operation')return'設定項目によって異なります';if(['appearance','footer'].includes(tab))return'この端末・全クラス共通';if(['records','tags','prompt'].includes(tab))return'年度・全クラス共通';if(tab==='data')return'現在の年度・全クラス';if(tab==='year')return'現在の年度・この端末';if(tab==='safety')return'年度・この端末';return'';}
+  function settingsCategoryFor(tab=state.settingsTab){if(tab==='classes')return'classes';if(['operation','appearance','footer','usage'].includes(tab))return'operation';if(['records','tags','prompt'].includes(tab))return'records';if(['safety','data','year'].includes(tab))return'safety';return null;}
+  function settingsScopeFor(tab=state.settingsTab){if(tab==='classes')return'年度・クラス単位';if(tab==='operation')return'設定項目によって異なります';if(tab==='usage')return'この端末のみ';if(['appearance','footer'].includes(tab))return'この端末・全クラス共通';if(['records','tags','prompt'].includes(tab))return'年度・全クラス共通';if(tab==='data')return'現在の年度・全クラス';if(tab==='year')return'現在の年度・この端末';if(tab==='safety')return'年度・この端末';return'';}
   function settingsScopeHtml(scope){return scope?`<small class="settings-scope settings-card-scope">対象：${esc(scope)}</small>`:'';}
   function settingsSaveNote(method,description){return`<p class="settings-save-note" data-save-method="${esc(method)}"><strong>${esc(method)}</strong><span>${esc(description)}</span></p>`;}
   function settingsSaveResult(target){
@@ -42,6 +68,7 @@
     if(state.settingsTab==='tags')renderTagSettings();
     if(state.settingsTab==='prompt')renderPromptSettings();
     if(state.settingsTab==='footer')renderFooterSettings();
+    if(state.settingsTab==='usage')renderUsageSettings();
     if(state.settingsTab==='data')renderDataSettings();
     if(state.settingsTab==='safety')renderSafetySettings();
     if(state.settingsTab==='help')renderHelpContent();
