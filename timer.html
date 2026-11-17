@@ -1,0 +1,96 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f4f7fb"><title>授業タイマー</title><style>
+:root{--ink:#172b4d;--muted:#61738d;--blue:#2463eb;--line:#dce4ef;--bg:#f4f7fb;--shadow:0 12px 32px #243b5b12}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,sans-serif;min-height:100svh}.wrap{max-width:1020px;margin:auto;padding:28px 24px 40px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}.brand{display:flex;align-items:center;gap:12px}.brand-icon{width:44px;height:44px;border-radius:14px;background:#e3edff;display:grid;place-items:center;font-size:23px}.brand h1{font-size:21px;margin:0}.brand p{font-size:12px;color:var(--muted);margin:4px 0 0}.sound-toggle{border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);font-weight:700;padding:10px 15px;cursor:pointer}.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);gap:20px}.card{background:#fff;border:1px solid #e5ebf3;border-radius:22px;box-shadow:var(--shadow);padding:24px}.timer-card{display:flex;flex-direction:column;align-items:center;text-align:center;min-height:490px;justify-content:center}.activity-tag{display:inline-flex;align-items:center;gap:8px;background:#f0f5ff;color:#2856a4;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.activity-tag:before{content:"";width:8px;height:8px;border-radius:50%;background:#5a8df6}.clock{font-size:clamp(82px,13vw,142px);font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.065em;line-height:1;margin:28px 0 24px;color:var(--ink)}.clock.done{color:#d44c45}.progress{height:9px;width:min(100%,430px);background:#e9eef5;border-radius:10px;overflow:hidden}.progress span{display:block;height:100%;width:100%;border-radius:inherit;background:linear-gradient(90deg,#3c7af4,#6d9cff);transition:width .3s linear}.progress span.done{background:#e2645a}.status{font-size:14px;color:var(--muted);min-height:22px;margin:15px 0 20px}.controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.btn{font:inherit;font-weight:750;border:0;border-radius:13px;padding:13px 22px;min-width:112px;cursor:pointer}.btn-primary{color:#fff;background:var(--blue)}.btn-light{background:#f0f3f8;color:#263a58}.adjust-row{display:flex;gap:8px;margin-top:18px}.adjust{border:1px solid var(--line);background:#fff;color:#39516f;border-radius:999px;padding:7px 13px;font-weight:700;cursor:pointer}.side{display:flex;flex-direction:column;gap:16px}.section-title{display:flex;justify-content:space-between;align-items:center;margin:0 0 14px}.section-title h2{font-size:16px;margin:0}.hint{font-size:12px;color:var(--muted)}.presets{display:flex;flex-wrap:wrap;gap:9px}.pill{background:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 14px;font-weight:700;color:#334967;cursor:pointer}.pill.active{border-color:#7aa1f5;background:#edf3ff;color:#174fc9;box-shadow:0 0 0 2px #dce8ff}.minute-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.time-preset{border:1px solid var(--line);border-radius:13px;padding:12px 9px;background:#fff;color:var(--ink);cursor:pointer;text-align:center;font-weight:750}.time-preset strong{display:block;font-size:19px}.time-preset small{color:var(--muted);font-weight:600}.time-preset.active{background:#edf3ff;border-color:#7aa1f5;color:#174fc9}.custom-row{display:flex;gap:8px;align-items:center;margin-top:12px}.custom-row input{min-width:0;width:100%;border:1px solid var(--line);border-radius:11px;padding:11px 12px;font:inherit}.unit{color:var(--muted);font-size:13px}.apply{border:0;border-radius:11px;background:#e8f0ff;color:#174fc9;padding:11px 14px;font-weight:750;cursor:pointer}.activity-input,.topic-input{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px;font:inherit;margin-top:14px}.talk-card{border-top:5px solid #7b5ce7}.talk-card .btn{width:100%;margin-top:14px}.talk-help{margin:12px 0 0;color:var(--muted);font-size:13px;line-height:1.6}.footer-note{text-align:center;color:var(--muted);font-size:12px;margin-top:19px}.focus-screen{position:fixed;inset:0;z-index:20;display:none;background:#102240;color:#fff;place-items:center;text-align:center;padding:clamp(24px,6vw,80px);cursor:pointer}.focus-screen.visible{display:grid}.focus-inner{max-width:1100px;width:100%}.focus-kicker{font-size:clamp(18px,2.5vw,32px);font-weight:700;letter-spacing:.08em;color:#b9d0ff;margin-bottom:20px}.focus-title{font-size:clamp(32px,5.8vw,84px);line-height:1.25;font-weight:750;word-break:keep-all;margin:0 auto 24px}.focus-clock{font-size:clamp(128px,25vw,310px);font-weight:780;font-variant-numeric:tabular-nums;letter-spacing:-.075em;line-height:.95}.focus-tip{position:absolute;bottom:18px;left:0;right:0;font-size:12px;color:#b9c8df;opacity:.72}.focus-screen.interval{background:#4c3f8c}.focus-screen.done{background:#803d49}.focus-screen.interval .focus-clock{font-size:clamp(82px,17vw,220px)}@media(max-width:760px){.wrap{padding:18px 14px 28px}.grid{grid-template-columns:1fr}.timer-card{min-height:400px;padding:24px 15px}.clock{font-size:clamp(76px,21vw,120px);margin:24px 0}.card{padding:20px}.top{margin-bottom:16px}.brand h1{font-size:18px}.minute-grid{grid-template-columns:repeat(3,1fr)}}
+</style></head><body><main class="wrap"><header class="top"><div class="brand"><div class="brand-icon">⏱️</div><div><h1>授業タイマー</h1><p>活動の時間を、見やすくシンプルに</p></div></div><button id="soundToggle" class="sound-toggle" aria-pressed="true">🔔 音あり</button></header><div class="grid"><section class="card timer-card"><div id="activityTag" class="activity-tag">活動を選んでください</div><div id="clock" class="clock" role="timer">05:00</div><div class="progress"><span id="progressBar"></span></div><div id="status" class="status">時間と活動を選んで「スタート」</div><div class="controls"><button id="startBtn" class="btn btn-primary">スタート</button><button id="resetBtn" class="btn btn-light">リセット</button></div><div class="adjust-row"><button class="adjust" data-adjust="-60">− 1分</button><button class="adjust" data-adjust="-10">− 10秒</button><button class="adjust" data-adjust="10">＋ 10秒</button><button class="adjust" data-adjust="60">＋ 1分</button></div></section><aside class="side"><section class="card"><div class="section-title"><h2>活動を選ぶ</h2><span class="hint">表示プリセット</span></div><div id="activities" class="presets"></div><input id="activityInput" class="activity-input" maxlength="30" placeholder="活動名を入力（例：自分の考えを書く）"></section><section class="card"><div class="section-title"><h2>時間を選ぶ</h2><span class="hint">あとから微調整できます</span></div><div id="times" class="minute-grid"></div><div class="custom-row"><input id="customMinutes" type="number" min="0" max="180" placeholder="分"><span class="unit">分</span><input id="customSeconds" type="number" min="0" max="59" placeholder="秒"><span class="unit">秒</span><button id="applyCustom" class="apply">設定</button></div></section><section class="card talk-card"><div class="section-title"><h2>班トーク</h2><span class="hint">30秒 × 4人</span></div><div id="topics" class="presets"><button class="pill active">無人島に持っていくなら</button><button class="pill">一番行ってみたい時代</button><button class="pill">今ほしい力</button></div><input id="topicInput" class="topic-input" maxlength="50" value="無人島に持っていくなら" placeholder="お題を入力"><button id="talkStart" class="btn btn-primary">班トークを始める</button><p class="talk-help">ひとり30秒で話し、3秒の交代時間をはさんで4人目まで進みます。</p></section></aside></div><p class="footer-note">開始後は全画面表示になります。全画面では画面をタップすると設定画面に戻ります。</p></main><section id="focusScreen" class="focus-screen" aria-live="assertive"><div class="focus-inner"><div id="focusKicker" class="focus-kicker">活動</div><h2 id="focusTitle" class="focus-title">活動名</h2><div id="focusClock" class="focus-clock">05:00</div></div><div class="focus-tip">画面をタップすると設定画面に戻ります</div></section><script>
+(()=>{const timePresets=[1,3,5,10,15,20],activities=['読書','自分で考える時間','ペアトーク','グループで話し合う時間','発表準備','ふり返り'];let total=300,remaining=300,timer,running=false,finished=false,sound=true,audio,mode='timer',turn=1,phase='talk';const $=id=>document.getElementById(id),clock=$('clock'),bar=$('progressBar'),status=$('status'),tag=$('activityTag'),start=$('startBtn'),focus=$('focusScreen'),fk=$('focusKicker'),ft=$('focusTitle'),fc=$('focusClock'),fmt=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');function render(){clock.textContent=fmt(remaining);bar.style.width=(total?Math.max(0,remaining/total*100):0)+'%';clock.classList.toggle('done',remaining===0);bar.classList.toggle('done',remaining===0);start.textContent=running?'一時停止':finished?'もう一度':'スタート';if(!running&&!finished&&mode==='timer')status.textContent='時間と活動を選んで「スタート」';if(finished&&mode==='timer')status.textContent='時間です！おつかれさまでした';document.title=(running?fmt(remaining)+'｜':'')+'授業タイマー';focusRender()}function focusRender(){if(!focus.classList.contains('visible'))return;fc.textContent=fmt(remaining);focus.classList.toggle('interval',mode==='talk'&&phase==='interval');focus.classList.toggle('done',finished);if(mode==='timer'){fk.textContent='活動';ft.textContent=tag.textContent}else if(finished){fk.textContent='班トーク';ft.textContent='4人目まで完了しました'}else if(phase==='interval'){fk.textContent='交代';ft.textContent='次の人に交代です'}else{fk.textContent='班トーク　'+turn+'人目 / 4人';ft.textContent=$('topicInput').value.trim()||'お題を考えよう'}}function setTag(v){let a=v.trim();tag.textContent=a||'活動を選んでください';document.querySelectorAll('#activities .pill').forEach(b=>b.classList.toggle('active',b.textContent===a))}function setTime(s){if(running)return;total=Math.max(1,Math.min(10800,Math.round(s)));remaining=total;finished=false;mode='timer';document.querySelectorAll('#times button').forEach(b=>b.classList.toggle('active',Number(b.dataset.minutes)===total/60));render()}function stop(){clearInterval(timer);running=false}function audioOn(){if(!audio)audio=new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume()}function tone(f,d,w){if(!audio)return;let o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;g.gain.setValueAtTime(.0001,w);g.gain.exponentialRampToValueAtTime(.22,w+.025);g.gain.exponentialRampToValueAtTime(.0001,w+d);o.connect(g);g.connect(audio.destination);o.start(w);o.stop(w+d+.03)}function chime(kind='finish'){if(!sound)return;try{audioOn();let n=audio.currentTime;if(kind==='switch'){tone(740,.16,n);tone(988,.25,n+.2)}else{tone(880,.5,n);tone(1174,.7,n+.55);tone(880,.65,n+1.35)}}catch(e){}}function focusOn(){focus.classList.add('visible');document.documentElement.requestFullscreen?.().catch(()=>{});focusRender()}function focusOff(){focus.classList.remove('visible');if(document.fullscreenElement)document.exitFullscreen?.()}function normalTick(){remaining=Math.max(0,remaining-1);if(!remaining){stop();finished=true;chime()}render()}function talkTick(){remaining=Math.max(0,remaining-1);if(remaining){render();return}if(phase==='talk'&&turn<4){phase='interval';remaining=3;chime('switch')}else if(phase==='interval'){turn++;phase='talk';remaining=30;chime('switch')}else{stop();finished=true;chime()}render()}function reset(){stop();finished=false;if(mode==='talk'){turn=1;phase='talk';remaining=30;total=30}else remaining=total;render()}function startPause(){if(running){stop();status.textContent='一時停止中';render();return}if(finished)reset();audioOn();running=true;status.textContent=tag.textContent+'の時間です';focusOn();render();timer=setInterval(mode==='talk'?talkTick:normalTick,1000)}activities.forEach(n=>{let b=document.createElement('button');b.className='pill';b.textContent=n;b.onclick=()=>{setTag(n);$('activityInput').value=''};$('activities').append(b)});timePresets.forEach(m=>{let b=document.createElement('button');b.className='time-preset';b.dataset.minutes=m;b.innerHTML='<strong>'+m+'分</strong><small>活動時間</small>';b.onclick=()=>setTime(m*60);$('times').append(b)});$('activityInput').oninput=e=>setTag(e.target.value);document.querySelectorAll('.adjust').forEach(b=>b.onclick=()=>{if(!running&&mode==='timer')setTime(remaining+Number(b.dataset.adjust))});$('applyCustom').onclick=()=>{let m=Number($('customMinutes').value)||0,s=Number($('customSeconds').value)||0;if(m<0||s<0||s>59||m>180||m*60+s===0){status.textContent='1秒から180分までで設定してください';return}setTime(m*60+s)};start.onclick=startPause;$('resetBtn').onclick=reset;$('soundToggle').onclick=e=>{sound=!sound;e.currentTarget.textContent=sound?'🔔 音あり':'🔕 音なし';e.currentTarget.setAttribute('aria-pressed',sound)};document.querySelectorAll('#topics .pill').forEach(b=>b.onclick=()=>{$('topicInput').value=b.textContent;document.querySelectorAll('#topics .pill').forEach(x=>x.classList.toggle('active',x===b))});$('topicInput').oninput=()=>document.querySelectorAll('#topics .pill').forEach(x=>x.classList.remove('active'));$('talkStart').onclick=()=>{stop();mode='talk';turn=1;phase='talk';total=30;remaining=30;finished=false;audioOn();running=true;focusOn();render();timer=setInterval(talkTick,1000)};focus.onclick=focusOff;document.onfullscreenchange=()=>{if(!document.fullscreenElement&&focus.classList.contains('visible'))focus.classList.remove('visible')};render()})();
+</script><script>
+(()=>{
+  const $=id=>document.getElementById(id), focus=$('focusScreen'), kicker=$('focusKicker');
+  const topic=$('topicInput'), topicChoices=$('topics');
+  topic.value='';
+  topic.placeholder='お題を入力';
+  topicChoices.remove();
+
+  const button=document.createElement('button');
+  button.id='fullscreenBtn';
+  button.className='btn btn-light';
+  button.textContent='全画面表示';
+  button.onclick=()=>{
+    const talkView=focus.classList.contains('interval')||kicker.textContent.includes('班トーク')||kicker.textContent==='交代';
+    focus.classList.add('visible');
+    if(!talkView) $('focusTitle').textContent=$('activityTag').textContent;
+    if(kicker.textContent==='活動') kicker.textContent='';
+    $('focusClock').textContent=$('clock').textContent;
+    document.documentElement.requestFullscreen?.().catch(()=>{});
+  };
+  $('resetBtn').after(button);
+
+  const clearActivity=()=>{
+    if(kicker.textContent==='活動') kicker.textContent='';
+    kicker.style.display=kicker.textContent?'block':'none';
+  };
+  new MutationObserver(clearActivity).observe(kicker,{childList:true,characterData:true,subtree:true});
+  clearActivity();
+})();
+</script><script>
+document.querySelectorAll('#activities .pill').forEach(button=>{
+  if(button.textContent==='読書'||button.textContent==='ペアトーク') button.remove();
+});
+</script><script>
+(()=>{
+  let lastDone=false, context;
+  const unlock=()=>{
+    context??=new(window.AudioContext||window.webkitAudioContext)();
+    if(context.state==='suspended') context.resume();
+  };
+  document.addEventListener('pointerdown',unlock,{passive:true});
+  const playLongChime=()=>{
+    try{
+      unlock();
+      const start=context.currentTime;
+      [0,.18,.36,.54,1.05,1.23,1.41,1.59,2.1,2.28,2.46,2.64,3.7,3.88,4.06,4.24,4.75,4.93,5.11,5.29,5.8,5.98,6.16,6.34].forEach(delay=>{
+        const oscillator=context.createOscillator(), gain=context.createGain(), when=start+delay;
+        oscillator.type='sine'; oscillator.frequency.value=1046;
+        gain.gain.setValueAtTime(.0001,when);
+        gain.gain.exponentialRampToValueAtTime(.18,when+.03);
+        gain.gain.exponentialRampToValueAtTime(.0001,when+.13);
+        oscillator.connect(gain); gain.connect(context.destination);
+        oscillator.start(when); oscillator.stop(when+.17);
+      });
+    }catch(e){}
+  };
+  new MutationObserver(()=>{
+    const done=document.getElementById('clock').classList.contains('done');
+    if(done&&!lastDone&&document.getElementById('soundToggle').getAttribute('aria-pressed')==='true') playLongChime();
+    lastDone=done;
+  }).observe(document.getElementById('clock'),{attributes:true,attributeFilter:['class']});
+})();
+</script><script>
+(()=>{
+  const toggle=document.getElementById('soundToggle');
+  toggle.click();
+  let enabled=true;
+  const render=()=>{
+    toggle.textContent=enabled?'🔔 音あり':'🔕 音なし';
+    toggle.setAttribute('aria-pressed',String(enabled));
+  };
+  toggle.onclick=()=>{enabled=!enabled;render()};
+  render();
+})();
+</script><script>
+(()=>{
+  let played=false,context;
+  const ring=()=>{
+    if(played||document.getElementById('soundToggle').getAttribute('aria-pressed')!=='true')return;
+    played=true;
+    try{
+      context??=new(window.AudioContext||window.webkitAudioContext)();
+      context.resume(); const start=context.currentTime;
+      [0,.18,.36,.54,1.05,1.23,1.41,1.59,2.1,2.28,2.46,2.64,3.7,3.88,4.06,4.24,4.75,4.93,5.11,5.29,5.8,5.98,6.16,6.34].forEach(delay=>{
+        const o=context.createOscillator(),g=context.createGain(),t=start+delay;
+        o.frequency.value=1046;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.18,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+.13);o.connect(g);g.connect(context.destination);o.start(t);o.stop(t+.17);
+      });
+    }catch(e){}
+  };
+  new MutationObserver(()=>{if(document.getElementById('focusTitle').textContent==='4人目まで完了しました')ring();else played=false;}).observe(document.getElementById('focusTitle'),{childList:true,characterData:true,subtree:true});
+})();
+</script></body></html>
