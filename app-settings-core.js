@@ -39,6 +39,17 @@
   function settingsScopeFor(tab=state.settingsTab){if(tab==='classes')return'年度・クラス単位';if(tab==='operation')return'設定項目によって異なります';if(tab==='usage')return'この端末のみ';if(['appearance','footer'].includes(tab))return'この端末・全クラス共通';if(['records','tags','prompt'].includes(tab))return'年度・全クラス共通';if(tab==='data')return'現在の年度・全クラス';if(tab==='year')return'現在の年度・この端末';if(tab==='safety')return'年度・この端末';return'';}
   function settingsScopeHtml(scope){return scope?`<small class="settings-scope settings-card-scope">対象：${esc(scope)}</small>`:'';}
   function settingsSaveNote(method,description){return`<p class="settings-save-note" data-save-method="${esc(method)}"><strong>${esc(method)}</strong><span>${esc(description)}</span></p>`;}
+  function normalizeSettingsSaveGuidance(target=document){
+    target.querySelectorAll?.('.settings-detail-card form').forEach(form=>{
+      const card=form.closest('.settings-detail-card'),existing=form.querySelector('.settings-save-note')||card?.querySelector('.settings-save-note');
+      if(existing){const method=existing.dataset.saveMethod||existing.querySelector('strong')?.textContent||'';card?.setAttribute('data-save-mode',/自動|即時/.test(method)?'immediate':'manual');if(card&&!card.dataset.cardRole)card.dataset.cardRole='入力';return;}
+      const submit=form.querySelector('button[type="submit"],input[type="submit"]');if(!submit)return;
+      const auto=form.hasAttribute('data-auto-save'),label=String(submit.textContent||submit.value||'保存').trim(),note=document.createElement('p');
+      note.className='settings-save-note';note.dataset.saveMethod=auto?'自動保存':'保存ボタン';note.innerHTML=`<strong>${auto?'自動保存':'保存ボタン'}</strong><span>${auto?'変更すると、この画面にすぐ保存・反映されます。':`変更後に「${esc(label)}」を押すと保存されます。`}</span>`;
+      const actions=form.querySelector('.button-row.end,.dialog-actions');if(actions)actions.before(note);else form.prepend(note);card?.setAttribute('data-save-mode',auto?'immediate':'manual');if(card&&!card.dataset.cardRole)card.dataset.cardRole='入力';
+    });
+    target.querySelectorAll?.('.settings-detail-card').forEach(card=>{if(card.dataset.saveMode)return;const note=card.querySelector('.settings-save-note');if(!note)return;const method=note.dataset.saveMethod||note.querySelector('strong')?.textContent||'';card.dataset.saveMode=/自動|即時/.test(method)?'immediate':'manual';});
+  }
   function settingsSaveResult(target){
     if(!target)return null;
     let result=target.querySelector?.('[data-settings-save-result]');
@@ -60,7 +71,7 @@
   }
   function openSettingsRoute(tab,{classSettingsView='list'}={}){state.settingsTab=tab;state.classSettingsView=classSettingsView;renderSettingsContent();}
   function openSettingsPage(tab='guide',{classSettingsView='list'}={}){state.settingsTab=tab;state.classSettingsView=classSettingsView;if(tab==='classes'&&classSettingsView==='roster'){state.rosterDraft=[];state.rosterLoadedForClassId=null;}renderSettings();}
-  function wireSettingsHome(target=document){target.querySelectorAll('[data-settings-home]').forEach(button=>button.addEventListener('click',()=>navigateSafely(()=>openSettingsRoute('guide'))));target.querySelectorAll('[data-settings-help]').forEach(button=>button.addEventListener('click',()=>navigateSafely(()=>openSettingsRoute('help'))));}
+  function wireSettingsHome(target=document){normalizeSettingsSaveGuidance(target);target.querySelectorAll('[data-settings-home]').forEach(button=>button.addEventListener('click',()=>navigateSafely(()=>openSettingsRoute('guide'))));target.querySelectorAll('[data-settings-help]').forEach(button=>button.addEventListener('click',()=>navigateSafely(()=>openSettingsRoute('help'))));}
   function renderSettingsContent(){
     if(state.settingsTab==='guide')renderSettingsGuide();
     if(state.settingsTab==='operation')renderOperationSettings();

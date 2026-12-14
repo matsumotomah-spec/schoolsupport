@@ -8,17 +8,17 @@
   const PIN_LENGTH=6;
   const PIN_MAX_FAILURES=5;
   const PIN_LOCK_MS=30*1000;
-  const APP_VERSION='197';
+  const APP_VERSION='204';
   const APP_UPDATED_AT='2026-11-04';
   const PIN_ATTEMPT_KEY='classSupportPinAttemptsV1';
   const CLEANING_DRAFT_KEY_PREFIX='classSupportCleaningDraftV1:';
-  const CLEANING_DRAFT_MAX_BYTES=200000;
+  const CLEANING_DRAFT_MAX_BYTES=202000;
   const CLEANING_DRAFT_TTL_MS=7*24*60*60*1000;
   const MANUAL_QUIZ_DRAFT_KEY_PREFIX='classSupportManualQuizDraftV1:';
   const MANUAL_QUIZ_DRAFT_MAX_BYTES=100000;
   const MANUAL_QUIZ_DRAFT_TTL_MS=7*24*60*60*1000;
   const WEEKLY_CREATOR_DRAFT_KEY_PREFIX='classSupportWeeklyCreatorDraftV1:';
-  const WEEKLY_CREATOR_DRAFT_MAX_BYTES=20000;
+  const WEEKLY_CREATOR_DRAFT_MAX_BYTES=20200;
   const WEEKLY_CREATOR_DRAFT_TTL_MS=7*24*60*60*1000;
   const USAGE_STATS_KEY='usageStatsV1';
   const USAGE_ENABLED_KEY='usageStatsEnabled';
@@ -142,7 +142,7 @@
   function clearRecoverableManualQuizDraft(yearId=state.year?.id,classId=state.selectedClassId){const key=manualQuizDraftStorageKey(yearId,classId);if(!key)return;try{localStorage.removeItem(key);}catch{}}
   function normalizeManualQuizDraft(draft){
     const scores=Object.fromEntries(Object.entries(draft?.scores||{}).filter(([studentId,point])=>studentId&&Number.isFinite(point)&&point>=0&&point<=100).map(([studentId,point])=>[studentId,Math.round(point)]));
-    return{kind:draft?.kind==='calculation'?'calculation':'kanji',date:typeof draft?.date==='string'?draft.date:'',title:typeof draft?.title==='string'?draft.title.slice(0,200):'',orderMode:draft?.orderMode==='number'?'number':'seat',inputMode:draft?.inputMode==='direct'?'direct':'buttons',sourceTestId:typeof draft?.sourceTestId==='string'?draft.sourceTestId:'',scores};
+    return{kind:draft?.kind==='calculation'?'calculation':'kanji',date:typeof draft?.date==='string'?draft.date:'',title:typeof draft?.title==='string'?draft.title.slice(0,202):'',orderMode:draft?.orderMode==='number'?'number':'seat',inputMode:draft?.inputMode==='direct'?'direct':'buttons',sourceTestId:typeof draft?.sourceTestId==='string'?draft.sourceTestId:'',scores};
   }
   function persistRecoverableManualQuizDraft(draft){
     const key=manualQuizDraftStorageKey(),normalized=normalizeManualQuizDraft(draft);if(!key||!normalized.date)return false;
@@ -214,7 +214,7 @@
   function pupilClassName(classItem=selectedClass()){const name=String(classItem?.name||'');if(!state.pupilKanaMode)return name;return name.replace(/([1-6])年([0-9]+)組/g,(_,grade,group)=>`${grade}ねん${group}くみ`);}
   function pupilDateText(value){if(!state.pupilKanaMode)return shortJpDate(value);const date=new Date(`${value}T00:00:00`),days=['にち','げつ','か','すい','もく','きん','ど'];return `${date.getMonth()+1}がつ${date.getDate()}にち（${days[date.getDay()]}）`;}
   function pupilHomeworkDateLabel(value,base=today()){if(!state.pupilKanaMode)return relativeHomeworkLabel(value,base);const age=daysBetween(base,value);if(age===0)return'きょうの ぶん';if(age===1)return'きのうの ぶん';if(age===2)return'おとといの ぶん';const days=['にち','げつ','か','すい','もく','きん','ど'];return `${days[new Date(`${value}T00:00:00`).getDay()]}ようびの ぶん`;}
-  function pupilStatusLabel(status){const labels={unconfirmed:['— 未確認','— まだ'],attending:['✓ 出席','✓ いる'],submitted:['✓ 提出','✓ だした'],forgotten:['! 忘れた','! わすれた'],partialForgotten:['△ 一部忘れた','△ すこし わすれた'],unsubmitted:['— 未提出','— まだ'],absent:['— 欠席','— おやすみ']};const pair=labels[status]||[status,status];return pupilText(pair[0],pair[1]);}
+  function pupilStatusLabel(status){const labels={unconfirmed:['— 未確認','— まだ'],attending:['✓ 出席','✓ いる'],submitted:['✓ 提出','✓ だした'],forgotten:['! 忘れた','! わすれた'],partialForgotten:['△ 一部忘れた','△ すこし わすれた'],unsubmitted:['— 未提出','— まだ'],absent:['— 欠席','— おやすみ'],accommodated:['— 欠席後・対象外','— おやすみの つぎ']};const pair=labels[status]||[status,status];return pupilText(pair[0],pair[1]);}
   function selectedClass(){return state.classes.find(item=>item.id===state.selectedClassId)||state.classes[0]||null;}
   function featureIcon(id){return STANDARD_ICONS[id]||'●';}
   function rewardIconHtml(className='homework-medal'){return`<span class="${className}" title="直近1か月の設定条件を達成" aria-label="直近1か月の設定条件を達成">🏅</span>`;}
@@ -225,7 +225,7 @@
     const configured=row?.enrollment?.supportSubjects;
     return Array.isArray(configured)&&configured.length?configured.filter(subject=>classSubjects(classItem).includes(subject)):classSubjects(classItem);
   }
-  function contrastColor(hex){const raw=String(hex||'').replace('#',''),value=raw.length===3?raw.split('').map(x=>x+x).join(''):raw,channels=[0,2,4].map(index=>(parseInt(value.slice(index,index+2),16)||0)/255).map(channel=>channel<=.04045?channel/12.92:((channel+.055)/1.055)**2.4),luminance=.2126*channels[0]+.7152*channels[1]+.0722*channels[2],white=1.05/(luminance+.05),dark=(luminance+.05)/.058;return dark>=white?'#17201b':'#ffffff';}
+  function contrastColor(hex){const raw=String(hex||'').replace('#',''),value=raw.length===3?raw.split('').map(x=>x+x).join(''):raw,channels=[0,2,4].map(index=>(parseInt(value.slice(index,index+2),16)||0)/255).map(channel=>channel<=.04045?channel/12.92:((channel+.055)/1.055)**2.4),luminance=.2126*channels[0]+.7152*channels[1]+.0722*channels[2],white=1.05/(luminance+.05),dark=(luminance+.05)/.058;return dark>=white?'#17202b':'#ffffff';}
   function validColor(value){return /^#[0-9a-f]{6}$/i.test(String(value||'').trim());}
   function applyClassTheme(classItem){
     const color=classItem?.color||'#397257';
@@ -315,7 +315,7 @@
     for(const field of targets){const marker=document.createElement('small');marker.className='field-validation-marker';marker.textContent='要確認';marker.setAttribute('aria-hidden','true');field.insertAdjacentElement?.('afterend',marker)||field.after?.(marker);markers.push(marker);field.setAttribute('aria-invalid','true');const ids=new Set((field.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean));if(error.id)ids.add(error.id);if(ids.size)field.setAttribute('aria-describedby',[...ids].join(' '));for(const type of ['input','change','click'])field.addEventListener(type,clear,{once:true});}
     formFieldProblemCleanup.set(error,clear);error.setAttribute?.('role','alert');error.textContent=message;const focusTarget=targets[0].matches?.('input,select,textarea,button,[tabindex]')?targets[0]:targets[0].querySelector?.('input:not(:disabled),select:not(:disabled),textarea:not(:disabled),button:not(:disabled),[tabindex]');focusTarget?.focus?.();
   }
-  function showToast(message){toastElement.innerHTML=`<span>${esc(friendlyTerms(message))}</span>`;toastElement.classList.remove('with-action');toastElement.classList.add('show');clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>toastElement.classList.remove('show'),2200);}
+  function showToast(message){toastElement.innerHTML=`<span>${esc(friendlyTerms(message))}</span>`;toastElement.classList.remove('with-action');toastElement.classList.add('show');clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>toastElement.classList.remove('show'),2202);}
   function showUndoToast(message,undo){toastElement.innerHTML=`<span>${esc(message)}</span><button type="button" data-usage-action="undo" aria-label="直前の変更を元に戻す">元に戻す</button>`;toastElement.classList.add('show','with-action');clearTimeout(showToast.timer);const button=toastElement.querySelector('button');let available=true;button.addEventListener('click',async()=>{if(!available)return;available=false;button.disabled=true;try{await undo();toastElement.classList.remove('show','with-action');showToast('元に戻しました');}catch(error){console.error(error);available=true;button.disabled=false;toastElement.querySelector('span').textContent='元に戻せませんでした。もう一度お試しください';}});showToast.timer=setTimeout(()=>{available=false;toastElement.classList.remove('show','with-action');},10000);}
   function markFeedback(studentId,status){state.feedback={studentId,status,until:Date.now()+700};}
   function feedbackClass(studentId){const item=state.feedback;if(!item||item.studentId!==studentId||Date.now()>item.until)return'';return` just-updated feedback-${item.status||'changed'}`;}
